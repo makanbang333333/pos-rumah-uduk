@@ -77,98 +77,9 @@
                     <h1 class="font-extrabold text-sm sm:text-base leading-tight tracking-tight">POS Rumah Uduk</h1>
                     <div class="flex items-center gap-1.5 leading-tight">
                         <p class="text-[10px] sm:text-xs text-yellow-200 leading-tight">Kasir · Meja · Kitchen &amp; Bar</p>
-                        <span id="cloud-status-badge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">
+                        <button type="button" onclick="openFirebaseModal()" id="cloud-status-badge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 hover:bg-emerald-500/30 transition cursor-pointer" title="Klik untuk atur Firebase Cloud Sync">
                             <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                             <span id="cloud-status-text">Mode Lokal</span>
-                        </span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- NAVIGATION -->
-            <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
-                <button id="nav-kasir" onclick="switchTab('kasir')" class="nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 bg-white text-red-800 shadow-sm flex items-center gap-1.5 relative whitespace-nowrap">
-                    <span>Kasir</span>
-                </button>
-                <button id="nav-meja" onclick="switchTab('meja')" class="nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
-                    <span>Meja</span>
-                    <span id="nav-meja-badge" class="hidden bg-yellow-400 text-red-950 font-extrabold text-[10px] px-1.5 py-0.5 rounded-full leading-none">0</span>
-                </button>
-                <button id="nav-riwayat" onclick="switchTab('riwayat')" class="nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
-                    <span>Riwayat</span>
-                </button>
-                <button id="nav-menu" onclick="switchTab('menu')" class="nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
-                    <span>Menu</span>
-                </button>
-                <button id="nav-dashboard" onclick="switchTab('dashboard')" class="nav-btn hidden px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
-                    <span>Dashboard</span>
-                </button>
-                <button id="nav-akun" onclick="switchTab('akun')" class="nav-btn hidden px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
-                    <span>Akun</span>
-                </button>
-            </nav>
-
-            <!-- RIGHT ACTIONS -->
-            <div class="flex items-center gap-2 ml-auto sm:ml-0">
-                <button onclick="openPrinterModal()" class="px-2.5 py-1.5 bg-red-900/80 hover:bg-red-900 border border-yellow-400/30 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition" title="Cek & Status Printer">
-                    <span id="header-printer-dot" class="w-2 h-2 rounded-full bg-red-400"></span>
-                    <span class="hidden sm:inline">Printer</span>
-                </button>
-                <span id="header-user-name" class="hidden md:inline text-xs font-semibold text-yellow-100"></span>
-                <button onclick="handleLogout()" class="px-2.5 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-semibold transition">Keluar</button>
-            </div>
-        </div>
-    </header>
-
-    <!-- MAIN CONTENT -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 pb-24 lg:pb-6">
-
-        <!-- ================= VIEW: KASIR ================= -->
-        <section id="view-kasir" class="flex flex-col lg:flex-row gap-4 items-start">
-            <!-- LEFT: MENU -->
-            <div class="flex-1 min-w-0 w-full space-y-3">
-                <div class="bg-white p-3 rounded-2xl border border-stone-200 shadow-sm space-y-2.5">
-                    <input type="text" id="search-input" oninput="renderMenuGrid()" placeholder="Cari menu Rumah Uduk..." class="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-700">
-                    <div id="category-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
-                </div>
-                <div id="menu-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3"></div>
-            </div>
-
-            <!-- RIGHT: DESKTOP CART -->
-            <aside class="hidden lg:flex w-80 xl:w-96 shrink-0 bg-white rounded-2xl border border-stone-200 shadow-sm flex-col overflow-hidden sticky top-20 max-h-[calc(100vh-6rem)]">
-                <div class="p-3.5 border-b border-stone-100 flex items-center justify-between bg-stone-50">
-                    <div>
-                        <h3 class="font-bold text-stone-800 text-sm">Keranjang Pesanan</h3>
-                        <p id="desktop-editing-table-label" class="hidden text-[11px] font-semibold text-amber-700"></p>
-                    </div>
-                    <button onclick="clearCart()" class="text-xs font-semibold text-red-600 hover:underline">Kosongkan</button>
-                </div>
-                <div class="p-3 border-b border-stone-100 space-y-2">
-                    <div class="grid grid-cols-2 gap-1.5 bg-stone-100 p-1 rounded-xl">
-                        <button onclick="setOrderType('Makan di Sini')" class="order-type-btn py-1.5 text-xs font-bold rounded-lg transition" data-type="Makan di Sini">🍽️ Makan di Sini</button>
-                        <button onclick="setOrderType('Bungkus')" class="order-type-btn py-1.5 text-xs font-bold rounded-lg transition" data-type="Bungkus">🛍️ Bungkus</button>
-                    </div>
-                    <div id="desktop-table-wrap" class="flex items-center gap-2">
-                        <label class="text-xs font-semibold text-stone-600 whitespace-nowrap">No. Meja <span class="text-red-500">*</span></label>
-                        <input type="text" id="desktop-table-input" oninput="syncTableNumber(this.value)" placeholder="Contoh: 01, A2" class="flex-1 px-3 py-1.5 text-xs font-bold bg-amber-50 border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
-                    </div>
-                </div>
-
-                <!-- Cart Items -->
-                <div id="desktop-cart-items" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
-
-                <!-- Cart Footer -->
-                <div class="p-3.5 border-t border-stone-200 bg-stone-50 space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-semibold text-stone-500">Total Tagihan</span>
-                        <span id="desktop-cart-total" class="text-lg font-extrabold text-amber-800">Rp 0</span>
-                    </div>
-                    <div id="desktop-cart-actions" class="grid grid-cols-2 gap-2">
-                        <button onclick="saveToTable()" id="desktop-save-table-btn" class="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-sm transition">
-                            💾 Simpan Meja
-                        </button>
-                        <button onclick="openPaymentModal()" id="desktop-pay-btn" class="py-2.5 px-3 bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs rounded-xl shadow-sm transition">
-                            💳 Bayar Sekarang
                         </button>
                     </div>
                     <button onclick="submitCustomerOrder()" id="desktop-customer-order-btn" class="hidden w-full py-3 bg-red-800 hover:bg-red-900 text-white font-bold text-xs rounded-xl shadow-sm transition">
@@ -889,8 +800,56 @@
     <!-- TOAST -->
     <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-stone-900 text-white px-4 py-2 rounded-full text-xs font-semibold shadow-lg no-print"></div>
 
+    <!-- ================= MODAL: KONFIGURASI FIREBASE ================= -->
+    <div id="firebase-modal" class="hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center p-3 no-print">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="p-4 border-b border-stone-100 flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-stone-800 text-sm">Integrasi Firebase Cloud</h3>
+                    <p class="text-[11px] text-stone-500">Sinkronisasi real-time Meja Aktif &amp; Pesanan QR/HP antar perangkat</p>
+                </div>
+                <button onclick="closeFirebaseModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-600 font-bold">&times;</button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-3 text-xs">
+                <div id="fb-modal-status" class="p-2.5 rounded-xl bg-stone-100 text-stone-700 font-semibold text-center">
+                    Status: Mode Lokal (belum terhubung ke Firebase)
+                </div>
+                <div class="space-y-1.5">
+                    <label class="font-bold text-stone-700 block">Firebase Config (JSON)</label>
+                    <p class="text-[10px] text-stone-500 leading-relaxed">
+                        Buka <b>Firebase Console</b> &rarr; Project Settings &rarr; Your apps &rarr; salin isi objek <code>firebaseConfig</code> dalam format JSON ke bawah ini:
+                    </p>
+                    <textarea id="firebase-config-input" rows="7" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "nama-project.firebaseapp.com",
+  "projectId": "nama-project",
+  "storageBucket": "nama-project.appspot.com",
+  "messagingSenderId": "123456789",
+  "appId": "1:123456789:web:abcdef"
+}' class="w-full p-2.5 font-mono text-[11px] bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-700"></textarea>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[10px] text-amber-900 space-y-1">
+                    <p class="font-bold">Catatan Firestore:</p>
+                    <p>• Aktifkan <b>Cloud Firestore</b> di Firebase Console Anda.</p>
+                    <p>• Koleksi yang digunakan otomatis: <code>activeTables</code>.</p>
+                </div>
+            </div>
+            <div class="p-3.5 border-t border-stone-100 bg-stone-50 flex items-center justify-between gap-2">
+                <button type="button" onclick="disconnectFirebase()" class="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs rounded-xl">Putuskan</button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeFirebaseModal()" class="px-4 py-2 bg-stone-200 text-stone-700 font-bold text-xs rounded-xl">Batal</button>
+                    <button type="button" onclick="saveAndConnectFirebase()" class="px-4 py-2 bg-red-800 hover:bg-red-900 text-white font-bold text-xs rounded-xl">Simpan &amp; Hubungkan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- PRINT AREA -->
     <div id="print-area" class="hidden"></div>
+
+    <!-- Firebase SDK (Compat v10 untuk kemudahan di single-file HTML) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
     <script>
         // --- 0. LOGO RUMAH UDUK (DEFAULT SVG + CUSTOM UPLOAD) ---
@@ -1985,13 +1944,20 @@
             const count = cart.reduce((s, i) => s + i.qty, 0);
             const html = renderCartItemsHTML();
 
-            document.getElementById('desktop-cart-items').innerHTML = html;
-            document.getElementById('mobile-cart-items').innerHTML = html;
-            document.getElementById('desktop-cart-total').textContent = formatRp(total);
-            document.getElementById('mobile-cart-total').textContent = formatRp(total);
-            document.getElementById('mobile-drawer-total').textContent = formatRp(total);
-            document.getElementById('mobile-cart-count').textContent = count;
-            document.getElementById('mobile-cart-bar').classList.toggle('hidden', count === 0);
+            const desktopCartItems = document.getElementById('desktop-cart-items');
+            if (desktopCartItems) desktopCartItems.innerHTML = html;
+            const mobileCartItems = document.getElementById('mobile-cart-items');
+            if (mobileCartItems) mobileCartItems.innerHTML = html;
+            const desktopCartTotal = document.getElementById('desktop-cart-total');
+            if (desktopCartTotal) desktopCartTotal.textContent = formatRp(total);
+            const mobileCartTotal = document.getElementById('mobile-cart-total');
+            if (mobileCartTotal) mobileCartTotal.textContent = formatRp(total);
+            const mobileDrawerTotal = document.getElementById('mobile-drawer-total');
+            if (mobileDrawerTotal) mobileDrawerTotal.textContent = formatRp(total);
+            const mobileCartCount = document.getElementById('mobile-cart-count');
+            if (mobileCartCount) mobileCartCount.textContent = count;
+            const mobileCartBar = document.getElementById('mobile-cart-bar');
+            if (mobileCartBar) mobileCartBar.classList.toggle('hidden', count === 0);
 
             const editLbl = editingTableId ? `Sedang mengedit Meja ${tableNumber}` : '';
             ['desktop-editing-table-label', 'mobile-editing-table-label'].forEach(id => {
@@ -3381,9 +3347,165 @@
             printTicket(t, target);
         }
 
+        // --- 12. INTEGRASI FIREBASE FIRESTORE (REAL-TIME CLOUD SYNC) ---
+        let fbApp = null;
+        let fbDb = null;
+        let fbUnsubscribeTables = null;
+        let isFbConnected = false;
+
+        function setCloudStatus(connected, text) {
+            isFbConnected = connected;
+            const badge = document.getElementById('cloud-status-badge');
+            const dot = document.getElementById('cloud-status-dot');
+            const txt = document.getElementById('cloud-status-text');
+            const modalStatus = document.getElementById('fb-modal-status');
+
+            if (txt) txt.textContent = text || (connected ? 'Cloud Aktif' : 'Mode Lokal');
+            if (dot) dot.className = `w-1.5 h-1.5 rounded-full ${connected ? 'bg-emerald-400' : 'bg-amber-300'}`;
+            if (badge) {
+                badge.className = connected
+                    ? 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 hover:bg-emerald-500/30 transition cursor-pointer'
+                    : 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40 hover:bg-amber-500/30 transition cursor-pointer';
+            }
+            if (modalStatus) {
+                modalStatus.textContent = connected
+                    ? `Status: Terhubung ke Firebase (${fbApp?.options?.projectId || 'Cloud'})`
+                    : 'Status: Mode Lokal (belum terhubung ke Firebase)';
+                modalStatus.className = connected
+                    ? 'p-2.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold text-center'
+                    : 'p-2.5 rounded-xl bg-stone-100 text-stone-700 font-semibold text-center';
+            }
+        }
+
+        function initFirebaseFromStorage() {
+            const raw = localStorage.getItem('pos_ru_firebase_config');
+            if (!raw) {
+                setCloudStatus(false, 'Mode Lokal');
+                return;
+            }
+            try {
+                const cfg = JSON.parse(raw);
+                connectFirebase(cfg, false);
+            } catch (err) {
+                console.error('Config Firebase tidak valid:', err);
+                setCloudStatus(false, 'Mode Lokal');
+            }
+        }
+
+        function connectFirebase(config, showSuccessToast = true) {
+            if (typeof firebase === 'undefined') {
+                setCloudStatus(false, 'SDK Gagal');
+                showToast('SDK Firebase belum termuat. Periksa koneksi internet.');
+                return;
+            }
+            try {
+                if (fbUnsubscribeTables) {
+                    fbUnsubscribeTables();
+                    fbUnsubscribeTables = null;
+                }
+                if (firebase.apps && firebase.apps.length > 0) {
+                    fbApp = firebase.app();
+                } else {
+                    fbApp = firebase.initializeApp(config);
+                }
+                fbDb = firebase.firestore();
+                setCloudStatus(true, 'Cloud Aktif');
+
+                // Real-time listener untuk koleksi activeTables
+                fbUnsubscribeTables = fbDb.collection('activeTables').onSnapshot(snapshot => {
+                    const cloudTables = [];
+                    snapshot.forEach(doc => {
+                        cloudTables.push({ ...doc.data(), id: doc.id });
+                    });
+                    activeTables = cloudTables;
+                    saveData();
+                    updateTableBadge();
+                    if (!document.getElementById('view-meja')?.classList.contains('hidden')) {
+                        renderActiveTablesView();
+                    }
+                    checkPendingCustomerPrints();
+                }, err => {
+                    console.error('Firestore listener error:', err);
+                    setCloudStatus(false, 'Cloud Error');
+                    showToast('Koneksi Firestore terputus: ' + (err.message || err));
+                });
+
+                if (showSuccessToast) {
+                    showToast('Berhasil terhubung ke Firebase Cloud!');
+                }
+            } catch (err) {
+                console.error('Gagal inisialisasi Firebase:', err);
+                setCloudStatus(false, 'Mode Lokal');
+                showToast('Gagal menghubungkan Firebase: ' + (err.message || err));
+            }
+        }
+
+        window.cloudSaveTable = async function(orderObj) {
+            if (!fbDb || !orderObj || !orderObj.id) return;
+            try {
+                await fbDb.collection('activeTables').doc(String(orderObj.id)).set(orderObj, { merge: true });
+            } catch (err) {
+                console.error('Gagal simpan meja ke Firebase:', err);
+            }
+        };
+
+        window.cloudDeleteTable = async function(tableId) {
+            if (!fbDb || !tableId) return;
+            try {
+                await fbDb.collection('activeTables').doc(String(tableId)).delete();
+            } catch (err) {
+                console.error('Gagal hapus meja di Firebase:', err);
+            }
+        };
+
+        function openFirebaseModal() {
+            const raw = localStorage.getItem('pos_ru_firebase_config') || '';
+            const input = document.getElementById('firebase-config-input');
+            if (input) input.value = raw;
+            setCloudStatus(isFbConnected, isFbConnected ? 'Cloud Aktif' : 'Mode Lokal');
+            document.getElementById('firebase-modal')?.classList.remove('hidden');
+        }
+
+        function closeFirebaseModal() {
+            document.getElementById('firebase-modal')?.classList.add('hidden');
+        }
+
+        function saveAndConnectFirebase() {
+            const raw = (document.getElementById('firebase-config-input')?.value || '').trim();
+            if (!raw) {
+                showToast('Tempelkan JSON firebaseConfig terlebih dahulu.');
+                return;
+            }
+            try {
+                const cfg = JSON.parse(raw);
+                if (!cfg.apiKey || !cfg.projectId) {
+                    showToast('Config tidak lengkap (wajib ada apiKey dan projectId).');
+                    return;
+                }
+                localStorage.setItem('pos_ru_firebase_config', JSON.stringify(cfg, null, 2));
+                connectFirebase(cfg, true);
+                closeFirebaseModal();
+            } catch (e) {
+                showToast('Format JSON tidak valid! Periksa tanda kutip dan kurung kurawal.');
+            }
+        }
+
+        function disconnectFirebase() {
+            if (fbUnsubscribeTables) {
+                fbUnsubscribeTables();
+                fbUnsubscribeTables = null;
+            }
+            fbDb = null;
+            localStorage.removeItem('pos_ru_firebase_config');
+            setCloudStatus(false, 'Mode Lokal');
+            closeFirebaseModal();
+            showToast('Firebase diputuskan. Kembali ke Mode Lokal.');
+        }
+
         // --- INITIALIZATION ---
         window.addEventListener('DOMContentLoaded', () => {
             loadData();
+            initFirebaseFromStorage();
             const urlParams = new URLSearchParams(window.location.search);
             const mejaParam = urlParams.get('meja');
             if (mejaParam) {
