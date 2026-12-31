@@ -2263,9 +2263,9 @@
                     recordVoidLog({
                         tableNumber: t.tableNumber,
                         type: 'Batal Meja',
-                        description: itemsDesc || 'Pesanan meja dibatalkan',
-                        qty: (t.items || []).reduce((s, i) => s + (Number(i.qty) || 0), 0),
-                        amount: t.total || 0
+                        description: itemsDesc || `Meja ${t.tableNumber}`,
+                        qty: (t.items || []).reduce((s, i) => s + (Number(i.qty) || 0), 0) || 1,
+                        amount: Number(t.total) || 0
                     });
                 }
                 activeTables = activeTables.filter(x => x.id !== id);
@@ -2273,81 +2273,79 @@
                 if (typeof window.cloudDeleteTable === 'function') window.cloudDeleteTable(id);
                 updateTableBadge();
                 renderActiveTablesView();
-                showToast('Pesanan meja dibatalkan & stok dikembalikan');
+                showToast('Pesanan meja dibatalkan');
             });
         }
 
-        function printTableTicket(id, target) {
-            const t = activeTables.find(x => x.id === id);
-            if (t) printTicket(t, target);
+        function buildEscPosQrBytes(data) {
+            const dataBytes = new TextEncoder().encode(data);
+            const len = dataBytes.length + 3;
+            const pL = len & 0xff;
+            const pH = (len >> 8) & 0xff;
+            const cmds = [
+                // Center align
+                0x1B, 0x61, 0x01,
+                // Select model 2
+                0x1D, 0x28, 0x6B, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00,
+                // Set module size (6 dots, cocok untuk 58mm/80mm)
+                0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x43, 0x06,
+                // Error correction level M
+                0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x45, 0x31,
+                // Store data
+                0x1D, 0x28, 0x6B, pL, pH, 0x31, 0x50, 0x30,
+                ...dataBytes,
+                // Print QR Code
+                0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x51, 0x30,
+                // Reset align left
+                0x1B, 0x61, 0x00
+            ];
+            return new Uint8Array(cmds);
         }
 
-        // --- 7B. GENERATOR QR CODE MEJA ---
-        function openQrGeneratorModal() {
-            const urlInput = document.getElementById('qr-base-url-input');
-            if (urlInput && !urlInput.value) {
-                const cleanUrl = window.location.href.split('?')[0].split('#')[0];
-                urlInput.value = cleanUrl.startsWith('http') ? cleanUrl : 'https://pos-rumah-uduk.netlify.app';
+        async function sendRawBluetoothBytes(bytes, role = 'receipt') {
+            if (!('bluetooth' in navigator)) {
+                showToast('Browser tidak mendukung Web Bluetooth. Gunakan Chrome Android.');
+                logPrinter('ERROR: navigator.bluetooth tidak tersedia di browser ini.');
+                return false;
             }
-            document.getElementById('qr-generator-modal').classList.remove('hidden');
-            applyLogoToUI();
-            generateTableQr();
-        }
-
-        function closeQrGeneratorModal() {
-            document.getElementById('qr-generator-modal').classList.add('hidden');
-        }
-
-        function generateTableQr() {
-            const tableVal = (document.getElementById('qr-table-input')?.value || '01').trim();
-            const baseUrl = (document.getElementById('qr-base-url-input')?.value || 'https://pos-rumah-uduk.netlify.app').trim();
-            const sep = baseUrl.includes('?') ? '&' : '?';
-            const finalUrl = `${baseUrl}${sep}meja=${encodeURIComponent(tableVal)}`;
-
-            const lbl = document.getElementById('qr-card-table-label');
-            const preview = document.getElementById('qr-url-preview');
-            const container = document.getElementById('qr-code-container');
-            if (lbl) lbl.textContent = `MEJA ${tableVal.toUpperCase()}`;
-            if (preview) preview.textContent = finalUrl;
-            if (!container) return;
-
-            container.innerHTML = '';
-            if (typeof QRCode !== 'undefined') {
-                new QRCode(container, {
-                    text: finalUrl,
-                    width: 170,
-                    height: 170,
-                    colorDark: '#1c1917',
-                    colorLight: '#ffffff',
-                    correctLevel: QRCode.CorrectLevel.H
-                });
-            } else {
-                container.innerHTML = '<p class="text-[11px] text-red-600 p-2">Library QR belum termuat. Cek koneksi internet.</p>';
+            const target = printers[role];
+            const label = ROLE_LABELS[role] || role;
+            if (!target || !target.device || target.type !== 'Bluetooth') {
+                showToast(`Printer ${label} belum terhubung. Atur di menu Printer.`);
+                logPrinter(`INFO: Printer ${label} belum dihubungkan.`);
+                return false;
+            }
+            try {
+                let char = target.characteristic;
+                if (!target.device.gatt.connected || !char) {
+                    char = await resolveBluetoothCharacteristic(target.device, role);
+                }
+                if (!char) {
+                    showToast(`Karakteristik cetak tidak ditemukan di printer ${label}.`);
+                    logPrinter(`ERROR: Printer ${label} tidak memiliki GATT write characteristic.`);
+                    return false;
+                }
+                const chunkSize = 20;
+                for (let i = 0; i < bytes.length; i += chunkSize) {
+                    const chunk = bytes.slice(i, i + chunkSize);
+                    if (char.properties.writeWithoutResponse) {
+                        await char.writeValueWithoutResponse(chunk);
+                    } else {
+                        await char.writeValue(chunk);
+                    }
+                    await new Promise(r => setTimeout(r, 15));
+                }
+                showToast(`Terkirim ke printer ${label}!`);
+                logPrinter(`SUKSES: Data terkirim ke printer ${label} (${target.name}).`);
+                return true;
+            } catch (err) {
+                showToast(`Gagal cetak ${label}: ` + (err.message || err));
+                logPrinter(`GAGAL ${label}: ` + (err.message || err));
+                return false;
             }
         }
 
-        function downloadTableQr() {
-            const tableVal = (document.getElementById('qr-table-input')?.value || '01').trim();
-            const container = document.getElementById('qr-code-container');
-            const canvas = container?.querySelector('canvas');
-            const img = container?.querySelector('img');
-            let dataUrl = null;
-            if (canvas) dataUrl = canvas.toDataURL('image/png');
-            else if (img && img.src) dataUrl = img.src;
-            if (!dataUrl) {
-                showToast('QR Code belum siap diunduh');
-                return;
-            }
-            const a = document.createElement('a');
-            a.href = dataUrl;
-            a.download = `QR-Meja-${tableVal}-Rumah-Uduk.png`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            showToast(`QR Meja ${tableVal} diunduh!`);
-        }
-
-        function printTableQrCard() {
+        async function printTableQrCard() {
             const tableVal = (document.getElementById('qr-table-input')?.value || '01').trim();
             const container = document.getElementById('qr-code-container');
             const canvas = container?.querySelector('canvas');
@@ -2361,17 +2359,35 @@
                 const finalUrl = `${baseUrl}${sep}meja=${encodeURIComponent(tableVal)}`;
                 const width = receiptSettings.paperWidth === '54mm' ? 32 : 42;
                 const center = (txt) => ' '.repeat(Math.max(0, Math.floor((width - txt.length) / 2))) + txt;
-                const plain = [
+
+                const enc = new TextEncoder();
+                const initCmd = new Uint8Array([0x1B, 0x40]);
+                const headerBytes = enc.encode([
                     center('RUMAH UDUK'),
                     center(`MEJA ${tableVal.toUpperCase()}`),
                     '-'.repeat(width),
-                    center('Scan QR / Buka Link:'),
+                    center('Scan QR untuk pesan:'),
+                    ''
+                ].join('\n') + '\n');
+                const qrBytes = buildEscPosQrBytes(finalUrl);
+                const footerBytes = enc.encode('\n' + [
                     finalUrl,
                     '-'.repeat(width),
                     center('Selamat Menikmati!'),
                     '\n\n'
-                ].join('\n');
-                sendDirectBluetooth(plain, 'receipt');
+                ].join('\n'));
+                const feedCmd = new Uint8Array([0x1B, 0x64, 0x03]);
+
+                const totalLen = initCmd.length + headerBytes.length + qrBytes.length + footerBytes.length + feedCmd.length;
+                const payload = new Uint8Array(totalLen);
+                let offset = 0;
+                payload.set(initCmd, offset); offset += initCmd.length;
+                payload.set(headerBytes, offset); offset += headerBytes.length;
+                payload.set(qrBytes, offset); offset += qrBytes.length;
+                payload.set(footerBytes, offset); offset += footerBytes.length;
+                payload.set(feedCmd, offset);
+
+                await sendRawBluetoothBytes(payload, 'receipt');
                 return;
             }
 
