@@ -2010,17 +2010,32 @@
             }
             const total = getCartTotal();
             const isRemoteKasir = isKasirHpRole(currentUser);
+            const existingIdx = activeTables.findIndex(t => (editingTableId && t.id === editingTableId) || t.tableNumber.toLowerCase() === tableNumber.trim().toLowerCase());
+
+            // Hitung item tambahan saja (selisih qty dibanding pesanan meja sebelumnya)
+            const prevItems = existingIdx >= 0 ? (activeTables[existingIdx].items || []) : [];
+            const addedItems = [];
+            cart.forEach(curr => {
+                const key = `${curr.cartKey}__${curr.note || ''}`;
+                const prev = prevItems.find(p => `${p.cartKey}__${p.note || ''}` === key);
+                const prevQty = prev ? (Number(prev.qty) || 0) : 0;
+                const diffQty = (Number(curr.qty) || 0) - prevQty;
+                if (diffQty > 0) {
+                    addedItems.push({ ...JSON.parse(JSON.stringify(curr)), qty: diffQty });
+                }
+            });
+
             const orderObj = {
-                id: editingTableId || 'TBL-' + Date.now(),
+                id: editingTableId || (existingIdx >= 0 ? activeTables[existingIdx].id : 'TBL-' + Date.now()),
                 tableNumber: tableNumber.trim(),
                 orderType: 'Makan di Sini',
                 items: JSON.parse(JSON.stringify(cart)),
                 total,
-                pendingPrint: isRemoteKasir ? true : false,
+                pendingPrint: (isRemoteKasir && addedItems.length > 0) ? true : false,
+                pendingPrintItems: (isRemoteKasir && addedItems.length > 0) ? addedItems : [],
                 stockDeducted: true,
                 updatedAt: new Date().toISOString()
             };
-            const existingIdx = activeTables.findIndex(t => (editingTableId && t.id === editingTableId) || t.tableNumber.toLowerCase() === orderObj.tableNumber.toLowerCase());
             if (existingIdx >= 0 && activeTables[existingIdx].stockDeducted) {
                 adjustStockForItems(activeTables[existingIdx].items, +1);
             }
@@ -2032,8 +2047,8 @@
             saveData();
             if (typeof window.cloudSaveTable === 'function') window.cloudSaveTable(orderObj);
             updateTableBadge();
-            if (!isRemoteKasir) {
-                autoPrintKitchenAndBartender(orderObj);
+            if (!isRemoteKasir && addedItems.length > 0) {
+                autoPrintKitchenAndBartender({ ...orderObj, items: addedItems });
             }
             clearCart();
             closeMobileCart();
@@ -2051,6 +2066,7 @@
                 items: submittedItems,
                 total: getCartTotal(),
                 pendingPrint: true,
+                pendingPrintItems: submittedItems,
                 stockDeducted: true,
                 updatedAt: new Date().toISOString()
             };
@@ -2067,6 +2083,7 @@
                 existing.total = existing.items.reduce((s, i) => s + (i.unitPrice * i.qty), 0);
                 existing.updatedAt = new Date().toISOString();
                 existing.pendingPrint = true;
+                existing.pendingPrintItems = submittedItems;
                 existing.stockDeducted = true;
                 targetOrder = existing;
             } else {
@@ -3386,11 +3403,15 @@
             isProcessingPendingPrints = true;
             try {
                 for (const tbl of pending) {
+                    const itemsToPrint = (Array.isArray(tbl.pendingPrintItems) && tbl.pendingPrintItems.length > 0)
+                        ? tbl.pendingPrintItems
+                        : tbl.items;
                     tbl.pendingPrint = false;
+                    tbl.pendingPrintItems = [];
                     if (typeof window.cloudSaveTable === 'function') {
                         window.cloudSaveTable(tbl);
                     }
-                    await autoPrintKitchenAndBartender(tbl);
+                    await autoPrintKitchenAndBartender({ ...tbl, items: itemsToPrint });
                 }
                 saveData();
             } catch (err) {
