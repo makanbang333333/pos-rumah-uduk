@@ -2040,60 +2040,6 @@
             showToast(isRemoteKasir ? `Pesanan Meja ${orderObj.tableNumber} dikirim ke Kasir untuk dicetak!` : `Pesanan Meja ${orderObj.tableNumber} disimpan & stok diperbarui`);
         }
 
-        function openMobileCart() { document.getElementById('mobile-cart-modal').classList.remove('hidden'); }
-        function closeMobileCart() { document.getElementById('mobile-cart-modal').classList.add('hidden'); }
-
-        // --- 7. MEJA AKTIF (OPEN BILL) ---
-        function refreshMenuStockViews() {
-            renderMenuGrid();
-            if (!document.getElementById('view-menu')?.classList.contains('hidden')) {
-                renderManageMenuList();
-            }
-        }
-
-        function updateTableBadge() {
-            const badge = document.getElementById('nav-meja-badge');
-            if (!badge) return;
-            badge.textContent = activeTables.length;
-            badge.classList.toggle('hidden', activeTables.length === 0);
-        }
-
-        function saveToTable() {
-            if (cart.length === 0) { showToast('Keranjang masih kosong'); return; }
-            if (orderType !== 'Makan di Sini') { showToast('Ubah tipe ke Makan di Sini untuk simpan meja'); return; }
-            if (!tableNumber.trim()) {
-                showToast('Nomor meja wajib diisi!');
-                document.getElementById('desktop-table-input').focus();
-                return;
-            }
-            const total = getCartTotal();
-            const orderObj = {
-                id: editingTableId || 'TBL-' + Date.now(),
-                tableNumber: tableNumber.trim(),
-                orderType: 'Makan di Sini',
-                items: JSON.parse(JSON.stringify(cart)),
-                total,
-                stockDeducted: true,
-                updatedAt: new Date().toISOString()
-            };
-            const existingIdx = activeTables.findIndex(t => (editingTableId && t.id === editingTableId) || t.tableNumber.toLowerCase() === orderObj.tableNumber.toLowerCase());
-            if (existingIdx >= 0 && activeTables[existingIdx].stockDeducted) {
-                adjustStockForItems(activeTables[existingIdx].items, +1);
-            }
-            adjustStockForItems(orderObj.items, -1);
-
-            if (existingIdx >= 0) activeTables[existingIdx] = orderObj;
-            else activeTables.push(orderObj);
-
-            saveData();
-            if (typeof window.cloudSaveTable === 'function') window.cloudSaveTable(orderObj);
-            updateTableBadge();
-            autoPrintKitchenAndBartender(orderObj);
-            clearCart();
-            closeMobileCart();
-            showToast(`Pesanan Meja ${orderObj.tableNumber} disimpan & stok diperbarui`);
-        }
-
         function submitCustomerOrder() {
             if (cart.length === 0) { showToast('Pilih menu terlebih dahulu'); return; }
             const tbl = (orderType === 'Makan di Sini') ? (tableNumber || '01').trim() : '';
