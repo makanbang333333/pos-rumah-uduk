@@ -3157,6 +3157,230 @@
             triggerPrint(html, 'Test Print - POS Rumah Uduk');
         }
 
+        // --- 10. QR CODE MEJA GENERATOR ---
+        let qrInstance = null;
+
+        function openQrGeneratorModal() {
+            const baseInput = document.getElementById('qr-base-url-input');
+            if (baseInput && !baseInput.value) {
+                const origin = window.location.origin;
+                if (origin && origin !== 'null' && !origin.startsWith('file:')) {
+                    baseInput.value = origin + window.location.pathname;
+                } else {
+                    baseInput.value = 'https://pos-rumah-uduk.netlify.app';
+                }
+            }
+            document.getElementById('qr-generator-modal')?.classList.remove('hidden');
+            generateTableQr();
+        }
+
+        function closeQrGeneratorModal() {
+            document.getElementById('qr-generator-modal')?.classList.add('hidden');
+        }
+
+        function generateTableQr() {
+            const tableVal = (document.getElementById('qr-table-input')?.value || '01').trim();
+            const baseUrl = (document.getElementById('qr-base-url-input')?.value || 'https://pos-rumah-uduk.netlify.app').trim();
+            const sep = baseUrl.includes('?') ? '&' : '?';
+            const finalUrl = `${baseUrl}${sep}meja=${encodeURIComponent(tableVal)}`;
+
+            const labelEl = document.getElementById('qr-card-table-label');
+            const previewEl = document.getElementById('qr-url-preview');
+            const container = document.getElementById('qr-code-container');
+
+            if (labelEl) labelEl.textContent = `MEJA ${tableVal.toUpperCase()}`;
+            if (previewEl) previewEl.textContent = finalUrl;
+            if (!container) return;
+
+            container.innerHTML = '';
+            if (typeof QRCode !== 'undefined') {
+                qrInstance = new QRCode(container, {
+                    text: finalUrl,
+                    width: 170,
+                    height: 170,
+                    colorDark: '#1c1917',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } else {
+                container.innerHTML = '<p class="text-[11px] text-red-600 font-semibold">Library QRCode belum termuat.</p>';
+            }
+        }
+
+        function downloadTableQr() {
+            const tableVal = (document.getElementById('qr-table-input')?.value || '01').trim();
+            const container = document.getElementById('qr-code-container');
+            const canvas = container?.querySelector('canvas');
+            const img = container?.querySelector('img');
+            const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+            if (!dataUrl) {
+                showToast('QR Code belum siap diunduh');
+                return;
+            }
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = `QR-Meja-${tableVal}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast(`QR Meja ${tableVal} diunduh!`);
+        }
+
+        // --- 11. RIWAYAT TRANSAKSI & CETAK LAPORAN HARI INI ---
+        function renderHistoryView() {
+            const now = new Date();
+            const todayStr = now.toDateString();
+            const todayTrx = transactions.filter(t => new Date(t.date).toDateString() === todayStr);
+            const todayTotal = todayTrx.reduce((s, t) => s + (Number(t.total) || 0), 0);
+
+            const sumEl = document.getElementById('history-summary-text');
+            if (sumEl) sumEl.textContent = `Hari ini: ${todayTrx.length} transaksi · Total ${formatRp(todayTotal)}`;
+
+            const listEl = document.getElementById('history-list');
+            if (listEl) {
+                if (transactions.length === 0) {
+                    listEl.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-stone-400 text-xs border border-stone-200">Belum ada riwayat transaksi.</div>`;
+                } else {
+                    listEl.innerHTML = transactions.map(t => `
+                        <div class="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                            <div class="space-y-1 min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-extrabold text-xs text-stone-800">${t.id}</span>
+                                    <span class="px-2 py-0.5 bg-amber-100 text-amber-900 font-bold text-[10px] rounded-full">${t.orderType}${t.tableNumber ? ' · Meja ' + t.tableNumber : ''}</span>
+                                    <span class="px-2 py-0.5 bg-stone-100 text-stone-600 font-semibold text-[10px] rounded-full">${t.paymentMethod}</span>
+                                </div>
+                                <p class="text-[11px] text-stone-500">${new Date(t.date).toLocaleString('id-ID')}</p>
+                                <p class="text-[11px] text-stone-600 truncate">${(t.items || []).map(i => `${i.qty}x ${i.name}`).join(', ')}</p>
+                            </div>
+                            <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                                <span class="font-extrabold text-sm text-red-800">${formatRp(t.total)}</span>
+                                <button onclick='lastTransaction = ${JSON.stringify(t).replace(/'/g, "&#39;")}; showReceiptModal(lastTransaction)' class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-[11px] rounded-xl">Lihat Struk</button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            // Log Void (Khusus Owner)
+            const voidSec = document.getElementById('void-log-section');
+            if (voidSec) {
+                const showVoid = isOwnerRole(currentUser);
+                voidSec.classList.toggle('hidden', !showVoid);
+                if (showVoid) {
+                    const todayVoids = voidLogs.filter(v => new Date(v.date).toDateString() === todayStr);
+                    const todayVoidTotal = todayVoids.reduce((s, v) => s + (Number(v.amount) || 0), 0);
+                    const voidSum = document.getElementById('void-summary-text');
+                    if (voidSum) voidSum.textContent = `Hari ini: ${todayVoids.length} void · Total ${formatRp(todayVoidTotal)}`;
+                    const voidList = document.getElementById('void-log-list');
+                    if (voidList) {
+                        if (voidLogs.length === 0) {
+                            voidList.innerHTML = `<p class="text-[11px] text-stone-400">Belum ada catatan void.</p>`;
+                        } else {
+                            voidList.innerHTML = voidLogs.map(v => `
+                                <div class="bg-red-50/60 border border-red-100 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+                                    <div class="min-w-0">
+                                        <p class="font-bold text-red-900 truncate">${v.type}: ${v.description}</p>
+                                        <p class="text-[10px] text-stone-500">${new Date(v.date).toLocaleString('id-ID')} · ${v.user}${v.tableNumber ? ' · Meja ' + v.tableNumber : ''}</p>
+                                    </div>
+                                    <span class="font-bold text-red-700 shrink-0">-${formatRp(v.amount)}</span>
+                                </div>
+                            `).join('');
+                        }
+                    }
+                }
+            }
+        }
+
+        async function printTodayReport() {
+            const now = new Date();
+            const todayStr = now.toDateString();
+            const todayTrx = transactions.filter(t => new Date(t.date).toDateString() === todayStr);
+            const totalSales = todayTrx.reduce((s, t) => s + (Number(t.total) || 0), 0);
+            const totalDiscount = todayTrx.reduce((s, t) => s + (Number(t.discountAmount) || 0), 0);
+            const byMethod = {};
+            const itemSummary = {};
+
+            todayTrx.forEach(trx => {
+                const m = trx.paymentMethod || 'Tunai';
+                byMethod[m] = (byMethod[m] || 0) + (Number(trx.total) || 0);
+                (trx.items || []).forEach(it => {
+                    const key = it.name || 'Menu';
+                    if (!itemSummary[key]) itemSummary[key] = { qty: 0, total: 0 };
+                    itemSummary[key].qty += Number(it.qty) || 0;
+                    itemSummary[key].total += (Number(it.unitPrice) || 0) * (Number(it.qty) || 0);
+                });
+            });
+
+            const todayVoids = voidLogs.filter(v => new Date(v.date).toDateString() === todayStr);
+            const totalVoid = todayVoids.reduce((s, v) => s + (Number(v.amount) || 0), 0);
+
+            if (printers.receipt && printers.receipt.device && printers.receipt.type === 'Bluetooth') {
+                const width = receiptSettings.paperWidth === '54mm' ? 32 : 42;
+                const center = (txt) => ' '.repeat(Math.max(0, Math.floor((width - txt.length) / 2))) + txt;
+                const line = (l, r) => l + ' '.repeat(Math.max(1, width - l.length - r.length)) + r;
+                const sep = '-'.repeat(width);
+
+                const rows = [
+                    center('LAPORAN PENJUALAN HARI INI'),
+                    center('RUMAH UDUK'),
+                    center(now.toLocaleDateString('id-ID')),
+                    center('Cetak: ' + now.toLocaleTimeString('id-ID')),
+                    sep,
+                    line('Total Transaksi', String(todayTrx.length)),
+                    line('Total Penjualan', formatRp(totalSales)),
+                    ...(totalDiscount > 0 ? [line('Total Diskon', '-' + formatRp(totalDiscount))] : []),
+                    ...(todayVoids.length > 0 ? [line(`Void (${todayVoids.length}x)`, formatRp(totalVoid))] : []),
+                    sep,
+                    'METODE PEMBAYARAN:'
+                ];
+                Object.entries(byMethod).forEach(([k, v]) => rows.push(line(k, formatRp(v))));
+                rows.push(sep);
+                rows.push('ITEM TERJUAL:');
+                const sortedItems = Object.entries(itemSummary).sort((a, b) => b[1].qty - a[1].qty);
+                if (sortedItems.length === 0) {
+                    rows.push('(Belum ada penjualan)');
+                } else {
+                    sortedItems.forEach(([name, d]) => rows.push(line(`${d.qty}x ${name}`, formatRp(d.total))));
+                }
+                rows.push(sep);
+                rows.push(center('Dicetak oleh: ' + getServedByName()));
+                rows.push('\n\n');
+                await sendDirectBluetooth(rows.join('\n'), 'receipt');
+                return;
+            }
+
+            const html = `
+                <div style="text-align:${receiptSettings.headerAlign};" class="border-b">
+                    ${buildReceiptLogoHTML()}
+                    <div class="font-bold">LAPORAN PENJUALAN HARI INI</div>
+                    <div class="font-bold">RUMAH UDUK</div>
+                    <div>${now.toLocaleDateString('id-ID')} · ${now.toLocaleTimeString('id-ID')}</div>
+                </div>
+                <div class="border-b">
+                    <div class="flex"><span>Total Transaksi</span><span class="font-bold">${todayTrx.length}</span></div>
+                    <div class="flex"><span>Total Penjualan</span><span class="font-bold">${formatRp(totalSales)}</span></div>
+                    ${totalDiscount > 0 ? `<div class="flex"><span>Total Diskon</span><span>-${formatRp(totalDiscount)}</span></div>` : ''}
+                    ${todayVoids.length > 0 ? `<div class="flex"><span>Total Void (${todayVoids.length}x)</span><span>${formatRp(totalVoid)}</span></div>` : ''}
+                </div>
+                <div class="border-b">
+                    <div class="font-bold" style="margin-bottom:4px;">Metode Pembayaran</div>
+                    ${Object.keys(byMethod).length === 0 ? '<div>-</div>' : Object.entries(byMethod).map(([k, v]) => `<div class="flex"><span>${k}</span><span>${formatRp(v)}</span></div>`).join('')}
+                </div>
+                <div class="border-b">
+                    <div class="font-bold" style="margin-bottom:4px;">Item Terjual</div>
+                    ${Object.keys(itemSummary).length === 0 ? '<div>Belum ada penjualan</div>' : Object.entries(itemSummary).sort((a, b) => b[1].qty - a[1].qty).map(([name, d]) => `<div class="flex"><span>${d.qty}x ${name}</span><span>${formatRp(d.total)}</span></div>`).join('')}
+                </div>
+                <div style="text-align:${receiptSettings.footerAlign}; margin-top:6px;">Dicetak oleh: ${getServedByName()}</div>
+            `;
+            triggerPrint(html, `Laporan Harian ${now.toLocaleDateString('id-ID')}`);
+        }
+
+        function printTableTicket(tableId, target) {
+            const t = activeTables.find(x => x.id === tableId);
+            if (!t) return;
+            printTicket(t, target);
+        }
+
         // --- INITIALIZATION ---
         window.addEventListener('DOMContentLoaded', () => {
             loadData();
