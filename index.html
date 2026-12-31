@@ -1183,253 +1183,152 @@
                 }
             });
             saveData();
-            renderMenuGrid();
-            renderManageMenuList();
+            refreshMenuStockViews();
         }
 
         function saveData() {
             try {
+                localStorage.setItem('pos_ru_users', JSON.stringify(users));
                 localStorage.setItem('pos_ru_categories', JSON.stringify(categories));
                 localStorage.setItem('pos_ru_menu', JSON.stringify(menuItems));
                 localStorage.setItem('pos_ru_transactions', JSON.stringify(transactions));
                 localStorage.setItem('pos_ru_tables', JSON.stringify(activeTables));
-                localStorage.setItem('pos_ru_void_logs', JSON.stringify(voidLogs));
+                localStorage.setItem('pos_ru_voids', JSON.stringify(voidLogs));
                 localStorage.setItem('pos_ru_receipt_settings', JSON.stringify(receiptSettings));
                 localStorage.setItem('pos_ru_printer_configs', JSON.stringify(printerConfigs));
-                localStorage.setItem('pos_ru_users', JSON.stringify(users));
             } catch (e) {
-                console.error('Gagal menyimpan data:', e);
+                console.warn('Gagal menyimpan ke localStorage:', e);
             }
-        }
-
-        function getBusinessDayKey(date = new Date()) {
-            const d = new Date(date.getTime());
-            if (d.getHours() < 3) {
-                d.setDate(d.getDate() - 1);
-            }
-            return d.toDateString();
         }
 
         function loadData() {
             try {
-                categories = JSON.parse(localStorage.getItem('pos_ru_categories')) || [...DEFAULT_CATEGORIES];
-                menuItems = JSON.parse(localStorage.getItem('pos_ru_menu')) || JSON.parse(JSON.stringify(DEFAULT_MENU_ITEMS));
-                if (normalizeMenuStocks()) {
-                    localStorage.setItem('pos_ru_menu', JSON.stringify(menuItems));
-                }
-                transactions = JSON.parse(localStorage.getItem('pos_ru_transactions')) || [];
-                activeTables = JSON.parse(localStorage.getItem('pos_ru_tables')) || [];
-                voidLogs = JSON.parse(localStorage.getItem('pos_ru_void_logs')) || [];
-                receiptSettings = { ...DEFAULT_RECEIPT_SETTINGS, ...(JSON.parse(localStorage.getItem('pos_ru_receipt_settings')) || {}) };
-                const savedPConf = JSON.parse(localStorage.getItem('pos_ru_printer_configs')) || {};
-                printerConfigs = {
-                    receipt: { ...DEFAULT_PRINTER_CONFIGS.receipt, ...(savedPConf.receipt || {}) },
-                    kitchen: { ...DEFAULT_PRINTER_CONFIGS.kitchen, ...(savedPConf.kitchen || {}) },
-                    bartender: { ...DEFAULT_PRINTER_CONFIGS.bartender, ...(savedPConf.bartender || {}) }
-                };
-                users = JSON.parse(localStorage.getItem('pos_ru_users')) || JSON.parse(JSON.stringify(DEFAULT_USERS));
-                const savedUser = JSON.parse(localStorage.getItem('pos_ru_current_user')) || null;
-                const businessDayKey = getBusinessDayKey();
-                if (savedUser && savedUser.loginDate === businessDayKey) {
-                    currentUser = savedUser;
+                customLogoDataUrl = localStorage.getItem('pos_ru_custom_logo') || null;
+                users = JSON.parse(localStorage.getItem('pos_ru_users') || 'null') || JSON.parse(JSON.stringify(DEFAULT_USERS));
+                categories = JSON.parse(localStorage.getItem('pos_ru_categories') || 'null') || [...DEFAULT_CATEGORIES];
+                menuItems = JSON.parse(localStorage.getItem('pos_ru_menu') || 'null') || JSON.parse(JSON.stringify(DEFAULT_MENU_ITEMS));
+                transactions = JSON.parse(localStorage.getItem('pos_ru_transactions') || '[]');
+                activeTables = JSON.parse(localStorage.getItem('pos_ru_tables') || '[]');
+                voidLogs = JSON.parse(localStorage.getItem('pos_ru_voids') || '[]');
+                receiptSettings = { ...DEFAULT_RECEIPT_SETTINGS, ...(JSON.parse(localStorage.getItem('pos_ru_receipt_settings') || '{}')) };
+                printerConfigs = { ...JSON.parse(JSON.stringify(DEFAULT_PRINTER_CONFIGS)), ...(JSON.parse(localStorage.getItem('pos_ru_printer_configs') || '{}')) };
+                const savedSession = JSON.parse(localStorage.getItem('pos_ru_session') || 'null');
+                if (savedSession && savedSession.username && savedSession.date === new Date().toDateString()) {
+                    currentUser = savedSession;
                 } else {
                     currentUser = null;
-                    localStorage.removeItem('pos_ru_current_user');
                 }
-                customLogoDataUrl = localStorage.getItem('pos_ru_custom_logo') || null;
             } catch (e) {
+                users = JSON.parse(JSON.stringify(DEFAULT_USERS));
                 categories = [...DEFAULT_CATEGORIES];
                 menuItems = JSON.parse(JSON.stringify(DEFAULT_MENU_ITEMS));
                 transactions = [];
                 activeTables = [];
                 voidLogs = [];
-                receiptSettings = { ...DEFAULT_RECEIPT_SETTINGS };
-                users = JSON.parse(JSON.stringify(DEFAULT_USERS));
-                currentUser = null;
-                customLogoDataUrl = null;
             }
+            if (normalizeMenuStocks()) saveData();
         }
 
-        function recordVoidLog(entry) {
+        function isOwnerRole(user) {
+            return Boolean(user && (user.role === 'Owner' || user.role === 'Admin'));
+        }
+
+        function isKasirHpRole(user) {
+            return Boolean(user && user.role === 'Kasir HP');
+        }
+
+        function recordVoidLog({ tableNumber: tbl = '', type = 'Void', description = '', qty = 1, amount = 0 }) {
             voidLogs.unshift({
                 id: 'VOID-' + Date.now().toString().slice(-6),
                 date: new Date().toISOString(),
+                tableNumber: tbl,
+                type,
+                description,
+                qty,
+                amount,
                 user: getServedByName(),
-                role: (currentUser && currentUser.role) ? currentUser.role : 'Kasir',
-                tableNumber: entry.tableNumber || '',
-                type: entry.type || 'Void Item',
-                description: entry.description || '-',
-                qty: Number(entry.qty) || 1,
-                amount: Number(entry.amount) || 0
+                role: (currentUser && currentUser.role) || 'Kasir'
             });
             saveData();
         }
 
-        // --- LOGIN, LOGOUT & KELOLA AKUN (KHUSUS OWNER) ---
-        function isOwnerRole(user) {
-            if (!user || !user.role) return false;
-            return user.role.trim().toLowerCase() === 'owner';
-        }
-
-        function isKasirHpRole(user) {
-            if (!user || !user.role) return false;
-            return user.role.trim().toLowerCase() === 'kasir hp';
-        }
-
-        function updateAuthUI() {
-            const screen = document.getElementById('login-screen');
-            const nameEl = document.getElementById('header-user-name');
-            const navAkun = document.getElementById('nav-akun');
-            const navDashboard = document.getElementById('nav-dashboard');
-            const navEl = document.querySelector('header nav');
-
-            if (isCustomerMode) {
-                screen.classList.add('hidden');
-                if (navEl) navEl.classList.add('hidden');
-                document.getElementById('desktop-cart-actions')?.classList.add('hidden');
-                document.getElementById('mobile-cart-actions')?.classList.add('hidden');
-                document.getElementById('desktop-customer-order-btn')?.classList.remove('hidden');
-                document.getElementById('mobile-customer-order-btn')?.classList.remove('hidden');
-                const tbl = document.getElementById('desktop-table-input');
-                const mTbl = document.getElementById('mobile-table-input');
-                if (tbl) tbl.disabled = true;
-                if (mTbl) mTbl.disabled = true;
-                return;
-            }
-
-            if (currentUser && isKasirHpRole(currentUser)) {
-                screen.classList.add('hidden');
-                if (nameEl) nameEl.textContent = currentUser.name;
-                if (navEl) navEl.classList.add('hidden');
-                document.getElementById('desktop-cart-actions')?.classList.add('hidden');
-                document.getElementById('mobile-cart-actions')?.classList.add('hidden');
-                document.getElementById('desktop-customer-order-btn')?.classList.remove('hidden');
-                document.getElementById('mobile-customer-order-btn')?.classList.remove('hidden');
-                const tbl = document.getElementById('desktop-table-input');
-                const mTbl = document.getElementById('mobile-table-input');
-                if (tbl) tbl.disabled = false;
-                if (mTbl) mTbl.disabled = false;
-                switchTab('kasir');
-                return;
-            }
-
-            if (navEl) navEl.classList.remove('hidden');
-            document.getElementById('desktop-cart-actions')?.classList.remove('hidden');
-            document.getElementById('mobile-cart-actions')?.classList.remove('hidden');
-            document.getElementById('desktop-customer-order-btn')?.classList.add('hidden');
-            document.getElementById('mobile-customer-order-btn')?.classList.add('hidden');
-            const tbl = document.getElementById('desktop-table-input');
-            const mTbl = document.getElementById('mobile-table-input');
-            if (tbl) tbl.disabled = false;
-            if (mTbl) mTbl.disabled = false;
-
-            if (currentUser) {
-                screen.classList.add('hidden');
-                if (nameEl) nameEl.textContent = currentUser.name;
-                if (navAkun) navAkun.classList.toggle('hidden', !isOwnerRole(currentUser));
-                if (navDashboard) navDashboard.classList.toggle('hidden', !isOwnerRole(currentUser));
-                if (!isOwnerRole(currentUser) && (!document.getElementById('view-akun').classList.contains('hidden') || !document.getElementById('view-dashboard').classList.contains('hidden'))) {
-                    switchTab('kasir');
-                }
-            } else {
-                screen.classList.remove('hidden');
-                if (nameEl) nameEl.textContent = '';
-                if (navAkun) navAkun.classList.add('hidden');
-                if (navDashboard) navDashboard.classList.add('hidden');
-            }
-        }
-
         function handleLogin(event) {
             event.preventDefault();
-            const username = (document.getElementById('login-username').value || '').trim().toLowerCase();
-            const password = (document.getElementById('login-password').value || '').trim();
+            const uname = (document.getElementById('login-username')?.value || '').trim().toLowerCase();
+            const pwd = (document.getElementById('login-password')?.value || '').trim();
             const errEl = document.getElementById('login-error');
-
-            const user = users.find(u => u.username.toLowerCase() === username && u.password === password);
-            if (!user) {
-                errEl.textContent = 'Username atau Password/PIN salah!';
-                errEl.classList.remove('hidden');
+            const found = users.find(u => u.username.toLowerCase() === uname && String(u.password) === pwd);
+            if (!found) {
+                if (errEl) {
+                    errEl.textContent = 'Username atau Password/PIN salah!';
+                    errEl.classList.remove('hidden');
+                }
                 return;
             }
-
-            currentUser = {
-                username: user.username,
-                name: user.name,
-                role: user.role,
-                loginDate: getBusinessDayKey()
-            };
-            try {
-                localStorage.setItem('pos_ru_current_user', JSON.stringify(currentUser));
-            } catch (e) {}
-
-            errEl.classList.add('hidden');
-            document.getElementById('login-username').value = '';
+            if (errEl) errEl.classList.add('hidden');
+            currentUser = { ...found, date: new Date().toDateString() };
+            try { localStorage.setItem('pos_ru_session', JSON.stringify(currentUser)); } catch (e) {}
             document.getElementById('login-password').value = '';
             updateAuthUI();
+            if (isKasirHpRole(currentUser)) switchTab('kasir');
             showToast(`Selamat datang, ${currentUser.name}!`);
         }
 
+        function handleLogout() {
+            currentUser = null;
+            try { localStorage.removeItem('pos_ru_session'); } catch (e) {}
+            updateAuthUI();
+        }
+
         function checkDailyLoginSession() {
-            if (isCustomerMode || !currentUser) return;
-            const businessDayKey = getBusinessDayKey();
-            if (currentUser.loginDate !== businessDayKey) {
-                currentUser = null;
-                try {
-                    localStorage.removeItem('pos_ru_current_user');
-                } catch (e) {}
-                updateAuthUI();
-                showToast('Sudah lewat jam 03:00 pagi. Silakan login kembali!');
+            if (!currentUser || isCustomerMode) return;
+            if (currentUser.date !== new Date().toDateString()) {
+                handleLogout();
+                showToast('Sesi harian berakhir, silakan login kembali.');
             }
         }
 
-        function handleLogout() {
-            showConfirm('Keluar / Kunci Kasir', 'Yakin ingin keluar dan mengunci aplikasi?', () => {
-                currentUser = null;
-                try {
-                    localStorage.removeItem('pos_ru_current_user');
-                } catch (e) {}
-                updateAuthUI();
-                showToast('Aplikasi dikunci. Silakan login kembali.');
-            });
+        function updateAuthUI() {
+            const loginScreen = document.getElementById('login-screen');
+            const userNameEl = document.getElementById('header-user-name');
+            const isCust = isCustomerMode;
+            if (loginScreen) loginScreen.classList.toggle('hidden', isCust || Boolean(currentUser));
+            if (userNameEl) userNameEl.textContent = isCust ? 'Pembeli' : (currentUser ? currentUser.name : '');
+
+            const owner = !isCust && isOwnerRole(currentUser);
+            const kasirHp = !isCust && isKasirHpRole(currentUser);
+
+            document.getElementById('nav-dashboard')?.classList.toggle('hidden', !owner);
+            document.getElementById('nav-akun')?.classList.toggle('hidden', !owner);
+            document.getElementById('nav-meja')?.classList.toggle('hidden', isCust || kasirHp);
+            document.getElementById('nav-riwayat')?.classList.toggle('hidden', isCust || kasirHp);
+            document.getElementById('nav-menu')?.classList.toggle('hidden', isCust || kasirHp);
+
+            document.getElementById('desktop-cart-actions')?.classList.toggle('hidden', isCust);
+            document.getElementById('mobile-cart-actions')?.classList.toggle('hidden', isCust);
+            document.getElementById('desktop-customer-order-btn')?.classList.toggle('hidden', !isCust);
+            document.getElementById('mobile-customer-order-btn')?.classList.toggle('hidden', !isCust);
         }
 
         function renderManageUsersList() {
             const list = document.getElementById('manage-users-list');
             if (!list) return;
-            if (!isOwnerRole(currentUser)) {
-                list.innerHTML = `<div class="col-span-full bg-red-50 border border-red-200 rounded-2xl p-6 text-center text-red-700 text-xs font-bold">Akses ditolak: Menu Kelola Akun hanya bisa diakses oleh Owner.</div>`;
-                return;
-            }
-            list.innerHTML = users.map(u => {
-                const isSelf = currentUser && currentUser.username.toLowerCase() === u.username.toLowerCase();
-                const ownerBadge = isOwnerRole(u)
-                    ? '<span class="px-2 py-0.5 bg-red-100 text-red-800 text-[10px] font-bold rounded-full">Owner</span>'
-                    : (u.role === 'Kasir HP'
-                        ? '<span class="px-2 py-0.5 bg-blue-100 text-blue-800 text-[10px] font-bold rounded-full">Kasir HP</span>'
-                        : '<span class="px-2 py-0.5 bg-stone-200 text-stone-700 text-[10px] font-bold rounded-full">Kasir</span>');
-                return `
-                <div class="bg-white border border-stone-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
-                    <div class="space-y-1">
-                        <div class="flex items-center justify-between gap-2">
-                            <p class="font-extrabold text-sm text-stone-800 truncate">${u.name}</p>
-                            ${ownerBadge}
-                        </div>
-                        <p class="text-xs text-stone-500">Username: <b class="text-stone-800">${u.username}</b></p>
-                        <p class="text-xs text-stone-500">Password/PIN: <b class="text-stone-800 font-mono">${u.password}</b></p>
+            list.innerHTML = users.map(u => `
+                <div class="bg-white border border-stone-200 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="font-bold text-sm text-stone-800 truncate">${u.name}</p>
+                        <p class="text-[11px] text-stone-500">Username: <b>${u.username}</b> · Role: <b>${u.role}</b></p>
                     </div>
-                    <div class="flex gap-2 pt-2 border-t border-stone-100">
-                        <button onclick="openUserFormModal('${u.username.replace(/'/g, "\\'")}')" class="flex-1 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs rounded-xl">Edit</button>
-                        <button onclick="deleteUserAccount('${u.username.replace(/'/g, "\\'")}')" ${isSelf ? 'disabled' : ''} class="flex-1 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs rounded-xl ${isSelf ? 'opacity-40 cursor-not-allowed' : ''}">${isSelf ? 'Sedang Aktif' : 'Hapus'}</button>
+                    <div class="flex gap-1.5 shrink-0">
+                        <button onclick="openUserFormModal('${u.username.replace(/'/g, "\\'")}')" class="px-2.5 py-1 bg-stone-100 hover:bg-stone-200 rounded-lg text-[10px] font-bold">Edit</button>
+                        <button onclick="deleteUserAccount('${u.username.replace(/'/g, "\\'")}')" class="px-2.5 py-1 bg-red-50 text-red-600 border border-red-200 rounded-lg text-[10px] font-bold">Hapus</button>
                     </div>
-                </div>`;
-            }).join('');
+                </div>
+            `).join('');
         }
 
         function openUserFormModal(username = null) {
-            if (!isOwnerRole(currentUser)) {
-                showToast('Akses ditolak: Hanya Owner yang dapat mengelola akun.');
-                return;
-            }
+            if (!isOwnerRole(currentUser)) return;
             if (username) {
                 const u = users.find(x => x.username.toLowerCase() === username.toLowerCase());
                 if (!u) return;
@@ -1438,7 +1337,7 @@
                 document.getElementById('user-username-input').value = u.username;
                 document.getElementById('user-name-input').value = u.name;
                 document.getElementById('user-password-input').value = u.password;
-                document.getElementById('user-role-input').value = isOwnerRole(u) ? 'Owner' : (u.role === 'Kasir HP' ? 'Kasir HP' : 'Kasir');
+                document.getElementById('user-role-input').value = u.role || 'Kasir';
             } else {
                 document.getElementById('user-form-title').textContent = 'Tambah Akun Baru';
                 document.getElementById('edit-user-original-username').value = '';
@@ -1447,50 +1346,39 @@
                 document.getElementById('user-password-input').value = '';
                 document.getElementById('user-role-input').value = 'Kasir';
             }
-            document.getElementById('user-form-modal').classList.remove('hidden');
+            document.getElementById('user-form-modal')?.classList.remove('hidden');
         }
 
         function closeUserFormModal() {
-            document.getElementById('user-form-modal').classList.add('hidden');
+            document.getElementById('user-form-modal')?.classList.add('hidden');
         }
 
         function saveUserFromForm() {
             if (!isOwnerRole(currentUser)) return;
-            const origUsername = document.getElementById('edit-user-original-username').value.trim().toLowerCase();
+            const orig = document.getElementById('edit-user-original-username').value.trim().toLowerCase();
             const username = document.getElementById('user-username-input').value.trim().toLowerCase();
             const name = document.getElementById('user-name-input').value.trim();
             const password = document.getElementById('user-password-input').value.trim();
             const role = document.getElementById('user-role-input').value;
-
             if (!username || !name || !password) {
-                showToast('Username, nama, dan password wajib diisi!');
+                showToast('Username, nama, dan PIN wajib diisi!');
                 return;
             }
-            if (origUsername) {
-                const idx = users.findIndex(u => u.username.toLowerCase() === origUsername);
-                if (idx === -1) return;
-                if (username !== origUsername && users.some(u => u.username.toLowerCase() === username)) {
-                    showToast('Username sudah dipakai akun lain!');
-                    return;
-                }
-                users[idx] = { username, name, password, role };
-                if (currentUser && currentUser.username.toLowerCase() === origUsername) {
-                    currentUser = { username, name, role, loginDate: getBusinessDayKey() };
-                    try { localStorage.setItem('pos_ru_current_user', JSON.stringify(currentUser)); } catch (e) {}
-                    updateAuthUI();
-                }
-                showToast(`Akun "${username}" berhasil diperbarui`);
+            if (orig) {
+                const idx = users.findIndex(u => u.username.toLowerCase() === orig);
+                if (idx >= 0) users[idx] = { username, name, password, role };
             } else {
                 if (users.some(u => u.username.toLowerCase() === username)) {
-                    showToast('Username sudah ada! Gunakan username lain.');
+                    showToast('Username sudah digunakan!');
                     return;
                 }
                 users.push({ username, name, password, role });
-                showToast(`Akun "${username}" berhasil ditambahkan`);
             }
             saveData();
+            if (typeof window.cloudSaveUsers === 'function') window.cloudSaveUsers(users);
             closeUserFormModal();
             renderManageUsersList();
+            showToast(`Akun "${username}" berhasil disimpan`);
         }
 
         function deleteUserAccount(username) {
@@ -1502,6 +1390,7 @@
             showConfirm('Hapus Akun', `Yakin ingin menghapus akun "${username}"?`, () => {
                 users = users.filter(u => u.username.toLowerCase() !== username.toLowerCase());
                 saveData();
+                if (typeof window.cloudSaveUsers === 'function') window.cloudSaveUsers(users);
                 renderManageUsersList();
                 showToast(`Akun "${username}" dihapus`);
             });
@@ -3474,6 +3363,7 @@
         };
         let fbDb = null;
         let fbUnsubscribe = null;
+        let fbUsersUnsubscribe = null;
         let isProcessingPendingPrints = false;
 
         async function checkPendingCustomerPrints() {
@@ -3523,6 +3413,7 @@
                 if (!firebase.apps.length) firebase.initializeApp(cfg);
                 fbDb = firebase.firestore();
                 if (fbUnsubscribe) fbUnsubscribe();
+                if (fbUsersUnsubscribe) fbUsersUnsubscribe();
                 fbUnsubscribe = fbDb.collection('activeTables').onSnapshot(snap => {
                     const cloudTables = [];
                     snap.forEach(doc => cloudTables.push({ id: doc.id, ...doc.data() }));
@@ -3536,11 +3427,27 @@
                     console.warn('Firestore error:', err);
                     setCloudBadge(false, 'Cloud Error');
                 });
+                fbUsersUnsubscribe = fbDb.collection('appData').doc('users').onSnapshot(doc => {
+                    if (doc.exists && Array.isArray(doc.data().list) && doc.data().list.length > 0) {
+                        users = doc.data().list;
+                        try { localStorage.setItem('pos_ru_users', JSON.stringify(users)); } catch (e) {}
+                        if (!document.getElementById('view-akun')?.classList.contains('hidden')) renderManageUsersList();
+                    } else if (users.length > 0) {
+                        fbDb.collection('appData').doc('users').set({ list: users }).catch(() => {});
+                    }
+                }, err => {
+                    console.warn('Firestore users error:', err);
+                });
                 window.cloudSaveTable = (tbl) => {
                     if (fbDb && tbl && tbl.id) fbDb.collection('activeTables').doc(String(tbl.id)).set(tbl).catch(() => {});
                 };
                 window.cloudDeleteTable = (id) => {
                     if (fbDb && id) fbDb.collection('activeTables').doc(String(id)).delete().catch(() => {});
+                };
+                window.cloudSaveUsers = (userList) => {
+                    if (fbDb && Array.isArray(userList)) {
+                        fbDb.collection('appData').doc('users').set({ list: userList }).catch(() => {});
+                    }
                 };
                 setCloudBadge(true, 'Cloud Aktif');
             } catch (e) {
@@ -3571,6 +3478,7 @@
         }
         function disconnectFirebase() {
             if (fbUnsubscribe) fbUnsubscribe();
+            if (fbUsersUnsubscribe) fbUsersUnsubscribe();
             fbDb = null;
             localStorage.removeItem('pos_ru_firebase_config');
             setCloudBadge(false, 'Mode Lokal');
