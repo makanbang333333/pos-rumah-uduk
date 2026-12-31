@@ -1948,31 +1948,96 @@
 
         function updateCartUI() {
             const total = getCartTotal();
-            const count = cart.reduce((s, i) => s + i.qty, 0);
+            const count = cart.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
             const html = renderCartItemsHTML();
 
-            const desktopCartItems = document.getElementById('desktop-cart-items');
-            if (desktopCartItems) desktopCartItems.innerHTML = html;
-            const mobileCartItems = document.getElementById('mobile-cart-items');
-            if (mobileCartItems) mobileCartItems.innerHTML = html;
-            const desktopCartTotal = document.getElementById('desktop-cart-total');
-            if (desktopCartTotal) desktopCartTotal.textContent = formatRp(total);
-            const mobileCartTotal = document.getElementById('mobile-cart-total');
-            if (mobileCartTotal) mobileCartTotal.textContent = formatRp(total);
-            const mobileDrawerTotal = document.getElementById('mobile-drawer-total');
-            if (mobileDrawerTotal) mobileDrawerTotal.textContent = formatRp(total);
-            const mobileCartCount = document.getElementById('mobile-cart-count');
-            if (mobileCartCount) mobileCartCount.textContent = count;
-            const mobileCartBar = document.getElementById('mobile-cart-bar');
-            if (mobileCartBar) mobileCartBar.classList.toggle('hidden', count === 0);
+            const desktopItems = document.getElementById('desktop-cart-items');
+            if (desktopItems) desktopItems.innerHTML = html;
+            const mobileItems = document.getElementById('mobile-cart-items');
+            if (mobileItems) mobileItems.innerHTML = html;
 
-            const editLbl = editingTableId ? `Sedang mengedit Meja ${tableNumber}` : '';
-            ['desktop-editing-table-label', 'mobile-editing-table-label'].forEach(id => {
-                const el = document.getElementById(id);
-                if (!el) return;
-                el.textContent = editLbl;
-                el.classList.toggle('hidden', !editLbl);
-            });
+            const formattedTotal = formatRp(total);
+            const desktopTotal = document.getElementById('desktop-cart-total');
+            if (desktopTotal) desktopTotal.textContent = formattedTotal;
+            const mobileDrawerTotal = document.getElementById('mobile-drawer-total');
+            if (mobileDrawerTotal) mobileDrawerTotal.textContent = formattedTotal;
+            const mobileTotal = document.getElementById('mobile-cart-total');
+            if (mobileTotal) mobileTotal.textContent = formattedTotal;
+            const mobileCount = document.getElementById('mobile-cart-count');
+            if (mobileCount) mobileCount.textContent = String(count);
+
+            const mobileBar = document.getElementById('mobile-cart-bar');
+            if (mobileBar) mobileBar.classList.toggle('hidden', count === 0);
+
+            const editLabelText = editingTableId ? `Mengedit Meja ${tableNumber}` : '';
+            const dLabel = document.getElementById('desktop-editing-table-label');
+            const mLabel = document.getElementById('mobile-editing-table-label');
+            if (dLabel) {
+                dLabel.textContent = editLabelText;
+                dLabel.classList.toggle('hidden', !editingTableId);
+            }
+            if (mLabel) {
+                mLabel.textContent = editLabelText;
+                mLabel.classList.toggle('hidden', !editingTableId);
+            }
+        }
+
+        function openMobileCart() { document.getElementById('mobile-cart-modal').classList.remove('hidden'); }
+        function closeMobileCart() { document.getElementById('mobile-cart-modal').classList.add('hidden'); }
+
+        // --- 7. MEJA AKTIF (OPEN BILL) ---
+        function refreshMenuStockViews() {
+            renderMenuGrid();
+            if (!document.getElementById('view-menu')?.classList.contains('hidden')) {
+                renderManageMenuList();
+            }
+        }
+
+        function updateTableBadge() {
+            const badge = document.getElementById('nav-meja-badge');
+            if (!badge) return;
+            badge.textContent = activeTables.length;
+            badge.classList.toggle('hidden', activeTables.length === 0);
+        }
+
+        function saveToTable() {
+            if (cart.length === 0) { showToast('Keranjang masih kosong'); return; }
+            if (orderType !== 'Makan di Sini') { showToast('Ubah tipe ke Makan di Sini untuk simpan meja'); return; }
+            if (!tableNumber.trim()) {
+                showToast('Nomor meja wajib diisi!');
+                document.getElementById('desktop-table-input').focus();
+                return;
+            }
+            const total = getCartTotal();
+            const isRemoteKasir = isKasirHpRole(currentUser);
+            const orderObj = {
+                id: editingTableId || 'TBL-' + Date.now(),
+                tableNumber: tableNumber.trim(),
+                orderType: 'Makan di Sini',
+                items: JSON.parse(JSON.stringify(cart)),
+                total,
+                pendingPrint: isRemoteKasir ? true : false,
+                stockDeducted: true,
+                updatedAt: new Date().toISOString()
+            };
+            const existingIdx = activeTables.findIndex(t => (editingTableId && t.id === editingTableId) || t.tableNumber.toLowerCase() === orderObj.tableNumber.toLowerCase());
+            if (existingIdx >= 0 && activeTables[existingIdx].stockDeducted) {
+                adjustStockForItems(activeTables[existingIdx].items, +1);
+            }
+            adjustStockForItems(orderObj.items, -1);
+
+            if (existingIdx >= 0) activeTables[existingIdx] = orderObj;
+            else activeTables.push(orderObj);
+
+            saveData();
+            if (typeof window.cloudSaveTable === 'function') window.cloudSaveTable(orderObj);
+            updateTableBadge();
+            if (!isRemoteKasir) {
+                autoPrintKitchenAndBartender(orderObj);
+            }
+            clearCart();
+            closeMobileCart();
+            showToast(isRemoteKasir ? `Pesanan Meja ${orderObj.tableNumber} dikirim ke Kasir untuk dicetak!` : `Pesanan Meja ${orderObj.tableNumber} disimpan & stok diperbarui`);
         }
 
         function openMobileCart() { document.getElementById('mobile-cart-modal').classList.remove('hidden'); }
