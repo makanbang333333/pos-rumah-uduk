@@ -934,6 +934,33 @@
         </div>
     </div>
 
+    <!-- ================= MODAL: SPLIT BILL ================= -->
+    <div id="split-bill-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 no-print">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="p-4 border-b border-stone-100 flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-stone-800 text-sm">Split Bill (Pisah Tagihan)</h3>
+                    <p id="split-bill-table-label" class="text-[11px] text-stone-500">Meja -</p>
+                </div>
+                <button onclick="closeSplitBillModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-600 font-bold">&times;</button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-2.5 flex-1 text-xs">
+                <p class="text-[11px] text-stone-500">Pilih jumlah item yang ingin <b>dibayar sekarang</b>. Sisa pesanan akan tetap berada di meja.</p>
+                <div id="split-bill-items" class="space-y-2"></div>
+            </div>
+            <div class="p-3.5 border-t border-stone-100 bg-stone-50 space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="font-semibold text-stone-500">Total Dibayar Sekarang</span>
+                    <span id="split-bill-total" class="text-base font-extrabold text-amber-800">Rp 0</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="closeSplitBillModal()" class="py-2.5 bg-stone-200 text-stone-700 font-bold text-xs rounded-xl">Batal</button>
+                    <button type="button" onclick="proceedSplitBillPayment()" class="py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm">Lanjut Bayar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- PRINT AREA -->
     <div id="print-area" class="hidden"></div>
 
@@ -1060,6 +1087,7 @@
         let lastTransaction = null;
         let confirmCallback = null;
         let isCustomerMode = false;
+        let splitBillContext = null; // { tableId, items: [{ ...item, maxQty, splitQty }] }
 
         function formatRp(num) {
             return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID');
@@ -2142,92 +2170,56 @@
                 existing.stockDeducted = true;
                 targetOrder = existing;
             } else {
-                activeTables.push(orderForPrint);
+                activeTables.push(targetOrder);
             }
+
             adjustStockForItems(submittedItems, -1);
             saveData();
             if (typeof window.cloudSaveTable === 'function') window.cloudSaveTable(targetOrder);
             updateTableBadge();
-            cart = [];
-            updateCartUI();
+            clearCart();
             closeMobileCart();
-            showToast(`Pesanan ${tbl ? 'Meja ' + tbl : 'Bungkus'} terkirim & otomatis dicetak di Kasir!`);
+            showToast(tbl ? `Pesanan Meja ${tbl} dikirim ke dapur!` : 'Pesanan dikirim ke dapur!');
         }
-
-        // --- AUTO-CETAK DI KASIR UNTUK PESANAN DARI QR MEJA & KASIR HP ---
-        let isProcessingPendingPrints = false;
-        async function checkPendingCustomerPrints() {
-            if (isCustomerMode || !currentUser || isKasirHpRole(currentUser) || isProcessingPendingPrints) return;
-            let tablesFromStorage = [];
-            try {
-                tablesFromStorage = JSON.parse(localStorage.getItem('pos_ru_tables')) || [];
-            } catch (e) { return; }
-
-            const pendingList = tablesFromStorage.filter(t => t.pendingPrint);
-            if (pendingList.length === 0) return;
-
-            isProcessingPendingPrints = true;
-            activeTables = tablesFromStorage;
-            updateTableBadge();
-            if (!document.getElementById('view-meja').classList.contains('hidden')) {
-                renderActiveTablesView();
-            }
-
-            for (const order of pendingList) {
-                showToast(`Pesanan baru ${order.tableNumber ? 'Meja ' + order.tableNumber : 'Bungkus'} masuk! Mencetak otomatis...`);
-                await autoPrintKitchenAndBartender(order);
-                const idx = activeTables.findIndex(t => t.id === order.id);
-                if (idx >= 0) {
-                    activeTables[idx].pendingPrint = false;
-                }
-            }
-            saveData();
-            isProcessingPendingPrints = false;
-        }
-
-        window.addEventListener('storage', (e) => {
-            if (e.key === 'pos_ru_tables') {
-                checkPendingCustomerPrints();
-            }
-        });
 
         function renderActiveTablesView() {
             const grid = document.getElementById('active-tables-grid');
             if (!grid) return;
             if (activeTables.length === 0) {
-                grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 text-center text-stone-400 text-sm border border-stone-200">Belum ada meja aktif.</div>`;
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 text-center text-stone-400 text-sm border border-stone-200">Belum ada meja aktif saat ini.</div>`;
                 return;
             }
-            const sorted = [...activeTables].sort((a, b) => a.tableNumber.localeCompare(b.tableNumber, 'id', { numeric: true, sensitivity: 'base' }));
+            const sorted = [...activeTables].sort((a, b) => (a.tableNumber || '').localeCompare(b.tableNumber || '', undefined, { numeric: true }));
             grid.innerHTML = sorted.map(t => `
                 <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm flex flex-col justify-between gap-3">
                     <div class="space-y-2">
-                        <div class="flex items-center justify-between border-b border-stone-100 pb-2">
-                            <span class="px-2.5 py-1 bg-amber-100 text-amber-900 font-extrabold text-sm rounded-lg">Meja ${t.tableNumber}</span>
-                            <span class="text-[11px] text-stone-400">${new Date(t.updatedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-1 bg-red-800 text-white font-extrabold text-xs rounded-lg">Meja ${t.tableNumber}</span>
+                            <span class="text-[10px] text-stone-400">${t.updatedAt ? new Date(t.updatedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
                         </div>
-                        <ul class="space-y-1 text-xs">
-                            ${t.items.map(i => `
-                                <li class="flex justify-between gap-2">
-                                    <span><b>${i.qty}x</b> ${i.name}${i.variantText ? ` <span class="text-amber-700">(${i.variantText})</span>` : ''}${i.note ? ` <i class="text-stone-500">- ${i.note}</i>` : ''}</span>
+                        <div class="space-y-1 text-xs text-stone-700 border-t border-b border-stone-100 py-2">
+                            ${(t.items || []).map(i => `
+                                <div class="flex justify-between gap-2">
+                                    <span class="truncate">${i.qty}x ${i.name}</span>
                                     <span class="font-semibold shrink-0">${formatRp(i.unitPrice * i.qty)}</span>
-                                </li>
+                                </div>
                             `).join('')}
-                        </ul>
+                        </div>
                     </div>
-                    <div class="space-y-2 pt-2 border-t border-stone-100">
-                        <div class="flex justify-between font-extrabold text-sm text-amber-800">
-                            <span>Total</span>
-                            <span>${formatRp(t.total)}</span>
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-stone-500 font-semibold">Total</span>
+                            <span class="font-extrabold text-sm text-amber-800">${formatRp(t.total)}</span>
                         </div>
-                        <div class="grid grid-cols-2 gap-1.5">
-                            <button onclick="printTableTicket('${t.id}', 'kitchen')" class="py-1.5 bg-orange-50 text-orange-700 border border-orange-200 font-bold text-[11px] rounded-lg">🍳 Kitchen</button>
-                            <button onclick="printTableTicket('${t.id}', 'bartender')" class="py-1.5 bg-sky-50 text-sky-700 border border-sky-200 font-bold text-[11px] rounded-lg">🍹 Bartender</button>
-                        </div>
-                        <div class="grid ${isOwnerRole(currentUser) ? 'grid-cols-3' : 'grid-cols-2'} gap-1.5">
+                        <div class="grid ${isOwnerRole(currentUser) ? 'grid-cols-4' : 'grid-cols-3'} gap-1.5">
                             <button onclick="editTableOrder('${t.id}')" class="py-2 bg-blue-600 text-white font-bold text-[11px] rounded-xl">+ Tambah</button>
+                            <button onclick="openSplitBillModal('${t.id}')" class="py-2 bg-amber-600 text-white font-bold text-[11px] rounded-xl">Split</button>
                             <button onclick="payTableOrder('${t.id}')" class="py-2 bg-emerald-600 text-white font-bold text-[11px] rounded-xl">Bayar</button>
                             ${isOwnerRole(currentUser) ? `<button onclick="cancelTableOrder('${t.id}')" class="py-2 bg-red-50 text-red-600 font-bold text-[11px] rounded-xl">Batal</button>` : ''}
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button onclick="printTableTicket('${t.id}', 'kitchen')" class="py-1.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] rounded-xl">🖨️ Kitchen</button>
+                            <button onclick="printTableTicket('${t.id}', 'bartender')" class="py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] rounded-xl">🖨️ Bartender</button>
                         </div>
                     </div>
                 </div>
@@ -2237,6 +2229,7 @@
         function editTableOrder(id) {
             const t = activeTables.find(x => x.id === id);
             if (!t) return;
+            splitBillContext = null;
             cart = JSON.parse(JSON.stringify(t.items));
             editingTableId = t.id;
             setOrderType('Makan di Sini');
@@ -2248,10 +2241,91 @@
         function payTableOrder(id) {
             const t = activeTables.find(x => x.id === id);
             if (!t) return;
+            splitBillContext = null;
             cart = JSON.parse(JSON.stringify(t.items));
             editingTableId = t.id;
             setOrderType('Makan di Sini');
             syncTableNumber(t.tableNumber);
+            updateCartUI();
+            openPaymentModal();
+        }
+
+        // --- SPLIT BILL ---
+        function openSplitBillModal(tableId) {
+            const t = activeTables.find(x => x.id === tableId);
+            if (!t) return;
+            splitBillContext = {
+                tableId: t.id,
+                tableNumber: t.tableNumber,
+                items: (t.items || []).map(i => ({ ...JSON.parse(JSON.stringify(i)), maxQty: Number(i.qty) || 0, splitQty: 0 }))
+            };
+            const lbl = document.getElementById('split-bill-table-label');
+            if (lbl) lbl.textContent = `Meja ${t.tableNumber} · Total Meja: ${formatRp(t.total)}`;
+            renderSplitBillItems();
+            document.getElementById('split-bill-modal')?.classList.remove('hidden');
+        }
+
+        function closeSplitBillModal() {
+            document.getElementById('split-bill-modal')?.classList.add('hidden');
+            splitBillContext = null;
+        }
+
+        function changeSplitQty(idx, delta) {
+            if (!splitBillContext || !splitBillContext.items[idx]) return;
+            const it = splitBillContext.items[idx];
+            it.splitQty = Math.max(0, Math.min(it.maxQty, it.splitQty + delta));
+            renderSplitBillItems();
+        }
+
+        function renderSplitBillItems() {
+            const box = document.getElementById('split-bill-items');
+            if (!box || !splitBillContext) return;
+            let totalSplit = 0;
+            box.innerHTML = splitBillContext.items.map((it, idx) => {
+                totalSplit += (Number(it.unitPrice) || 0) * it.splitQty;
+                return `
+                    <div class="bg-stone-50 border border-stone-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-bold text-stone-800 truncate">${it.name}</p>
+                            ${it.variantText ? `<p class="text-[10px] text-amber-700">${it.variantText}</p>` : ''}
+                            <p class="text-[11px] text-stone-500">${formatRp(it.unitPrice)} · Tersedia: <b>${it.maxQty}</b></p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="changeSplitQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-stone-200 font-bold">-</button>
+                            <span class="w-7 text-center font-extrabold text-xs">${it.splitQty}</span>
+                            <button type="button" onclick="changeSplitQty(${idx}, 1)" class="w-7 h-7 rounded-lg bg-amber-600 text-white font-bold">+</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            const totalEl = document.getElementById('split-bill-total');
+            if (totalEl) totalEl.textContent = formatRp(totalSplit);
+        }
+
+        function proceedSplitBillPayment() {
+            if (!splitBillContext) return;
+            const selected = splitBillContext.items
+                .filter(i => i.splitQty > 0)
+                .map(({ maxQty, splitQty, ...rest }) => ({ ...rest, qty: splitQty }));
+            if (selected.length === 0) {
+                showToast('Pilih minimal 1 item untuk split bill!');
+                return;
+            }
+            const remaining = splitBillContext.items
+                .map(({ maxQty, splitQty, ...rest }) => ({ ...rest, qty: maxQty - splitQty }))
+                .filter(i => i.qty > 0);
+            const activeCtx = {
+                tableId: splitBillContext.tableId,
+                tableNumber: splitBillContext.tableNumber,
+                remainingItems: remaining
+            };
+            document.getElementById('split-bill-modal')?.classList.add('hidden');
+            splitBillContext = activeCtx;
+
+            cart = selected;
+            editingTableId = activeCtx.tableId;
+            setOrderType('Makan di Sini');
+            syncTableNumber(activeCtx.tableNumber);
             updateCartUI();
             openPaymentModal();
         }
@@ -2379,7 +2453,6 @@
                 ].join('\n') + '\n');
                 const qrBytes = buildEscPosQrBytes(finalUrl);
                 const footerBytes = enc.encode('\n' + [
-                    finalUrl,
                     '-'.repeat(width),
                     center('Selamat Menikmati!'),
                     '\n\n'
@@ -2514,7 +2587,7 @@
             document.getElementById('cash-change-display').textContent = formatRp(Math.max(0, received - total));
         }
 
-        function processPayment() {
+        async function processPayment() {
             const subtotal = getCartTotal();
             const discountAmount = getDiscountAmount(subtotal);
             const total = Math.max(0, subtotal - discountAmount);
@@ -2536,39 +2609,61 @@
                 total,
                 paymentMethod,
                 received,
-                change: Math.max(0, received - total)
+                change: Math.max(0, received - total),
+                servedBy: getServedByName()
             };
-            // Kurangi stok menu utama, variasi, dan sub-variasi (tanpa double-deduction)
-            const prevTable = editingTableId ? activeTables.find(t => t.id === editingTableId) : null;
-            if (prevTable && prevTable.stockDeducted) {
-                adjustStockForItems(prevTable.items, +1);
-            }
-            adjustStockForItems(trx.items, -1);
 
-            if (editingTableId) {
-                activeTables = activeTables.filter(t => t.id !== editingTableId);
-                if (typeof window.cloudDeleteTable === 'function') window.cloudDeleteTable(editingTableId);
+            const isPayingSavedTable = Boolean(editingTableId);
+            const isSplitPayment = Boolean(splitBillContext && splitBillContext.tableId === editingTableId);
+            if (!isPayingSavedTable) {
+                adjustStockForItems(trx.items, -1);
+            } else if (isSplitPayment) {
+                const idx = activeTables.findIndex(t => t.id === editingTableId);
+                if (idx >= 0) {
+                    if (splitBillContext.remainingItems && splitBillContext.remainingItems.length > 0) {
+                        activeTables[idx].items = splitBillContext.remainingItems;
+                        activeTables[idx].total = activeTables[idx].items.reduce((s, i) => s + (i.unitPrice * i.qty), 0);
+                        activeTables[idx].updatedAt = new Date().toISOString();
+                        if (typeof window.cloudSaveTable === 'function') window.cloudSaveTable(activeTables[idx]);
+                    } else {
+                        const tableIdToRemove = editingTableId;
+                        activeTables = activeTables.filter(t => t.id !== tableIdToRemove);
+                        if (typeof window.cloudDeleteTable === 'function') window.cloudDeleteTable(tableIdToRemove);
+                    }
+                }
+                splitBillContext = null;
+            } else {
+                const tableIdToRemove = editingTableId;
+                activeTables = activeTables.filter(t => t.id !== tableIdToRemove);
+                if (typeof window.cloudDeleteTable === 'function') {
+                    window.cloudDeleteTable(tableIdToRemove);
+                }
             }
+
             transactions.unshift(trx);
             lastTransaction = trx;
             saveData();
             updateTableBadge();
-            renderMenuGrid();
-            if (!document.getElementById('view-menu')?.classList.contains('hidden')) {
-                renderManageMenuList();
+            if (!document.getElementById('view-meja')?.classList.contains('hidden')) {
+                renderActiveTablesView();
             }
+
             closePaymentModal();
             clearCart();
             showReceiptModal(trx);
-            // Langsung cetak otomatis ke printer Bluetooth jika terhubung (Struk + Kitchen/Bartender untuk Bungkus/bayar langsung)
-            (async () => {
-                if (printers.receipt && printers.receipt.device) {
-                    await sendDirectBluetooth(buildPlainReceiptText(trx), 'receipt');
-                }
-                if (!prevTable) {
-                    await autoPrintKitchenAndBartender(trx);
-                }
-            })();
+
+            // Auto-cetak struk & tiket secara berurutan agar tidak tabrakan di Bluetooth
+            let printedReceipt = false;
+            if (printers.receipt && printers.receipt.device && printers.receipt.type === 'Bluetooth') {
+                printedReceipt = await sendDirectBluetooth(buildPlainReceiptText(trx), 'receipt');
+            }
+            if (!printedReceipt) {
+                triggerPrint(buildReceiptHTML(trx), 'Struk Transaksi');
+            }
+            if (!isPayingSavedTable) {
+                await autoPrintKitchenAndBartender(trx);
+            }
+            showToast(`Pembayaran ${trx.id} berhasil!`);
         }
 
         function showReceiptModal(trx) {
@@ -2769,12 +2864,26 @@
             'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
             '0000ff00-0000-1000-8000-00805f9b34fb',
             '0000fee7-0000-1000-8000-00805f9b34fb',
-            '0000ae30-0000-1000-8000-00805f9b34fb'
+            '0000ae30-0000-1000-8000-00805f9b34fb',
+            '0000fff0-0000-1000-8000-00805f9b34fb',
+            '0000ffe0-0000-1000-8000-00805f9b34fb',
+            '00001101-0000-1000-8000-00805f9b34fb'
         ];
 
         async function resolveBluetoothCharacteristic(device, role) {
             const server = device.gatt.connected ? device.gatt : await device.gatt.connect();
-            const services = await server.getPrimaryServices();
+            let services = [];
+            try {
+                services = await server.getPrimaryServices();
+            } catch (err) {
+                logPrinter(`INFO (${ROLE_LABELS[role] || role}): Mencoba layanan spesifik...`);
+                for (const uuid of BT_PRINTER_SERVICES) {
+                    try {
+                        const s = await server.getPrimaryService(uuid);
+                        if (s) services.push(s);
+                    } catch (e) {}
+                }
+            }
             for (const svc of services) {
                 try {
                     const chars = await svc.getCharacteristics();
@@ -2786,292 +2895,6 @@
                 } catch (e) {}
             }
             return null;
-        }
-
-        async function sendDirectBluetooth(plainText, role = 'receipt') {
-            if (!('bluetooth' in navigator)) {
-                showToast('Browser tidak mendukung Web Bluetooth. Gunakan Chrome Android.');
-                logPrinter('ERROR: navigator.bluetooth tidak tersedia di browser ini.');
-                return false;
-            }
-            const target = printers[role];
-            const label = ROLE_LABELS[role] || role;
-            if (!target || !target.device || target.type !== 'Bluetooth') {
-                showToast(`Printer ${label} belum terhubung. Atur di menu Printer.`);
-                logPrinter(`INFO: Printer ${label} belum dihubungkan.`);
-                return false;
-            }
-            try {
-                let char = target.characteristic;
-                if (!target.device.gatt.connected || !char) {
-                    char = await resolveBluetoothCharacteristic(target.device, role);
-                }
-                if (!char) {
-                    showToast(`Karakteristik cetak tidak ditemukan di printer ${label}.`);
-                    logPrinter(`ERROR: Printer ${label} tidak memiliki GATT write characteristic.`);
-                    return false;
-                }
-                const initCmd = new Uint8Array([0x1B, 0x40]);
-                const textBytes = new TextEncoder().encode(plainText + '\n');
-                const feedCmd = new Uint8Array([0x1B, 0x64, 0x03]);
-                const payload = new Uint8Array(initCmd.length + textBytes.length + feedCmd.length);
-                payload.set(initCmd, 0);
-                payload.set(textBytes, initCmd.length);
-                payload.set(feedCmd, initCmd.length + textBytes.length);
-
-                const chunkSize = 20;
-                for (let i = 0; i < payload.length; i += chunkSize) {
-                    const chunk = payload.slice(i, i + chunkSize);
-                    if (char.properties.writeWithoutResponse) {
-                        await char.writeValueWithoutResponse(chunk);
-                    } else {
-                        await char.writeValue(chunk);
-                    }
-                    await new Promise(r => setTimeout(r, 15));
-                }
-                showToast(`Terkirim ke printer ${label}!`);
-                logPrinter(`SUKSES: Struk terkirim ke printer ${label} (${target.name}).`);
-                return true;
-            } catch (err) {
-                showToast(`Gagal cetak ${label}: ` + (err.message || err));
-                logPrinter(`GAGAL ${label}: ` + (err.message || err));
-                return false;
-            }
-        }
-
-        function printDirectBluetoothReceipt() {
-            if (!lastTransaction) return;
-            if (!printers.receipt.device) { openPrinterModal(); return; }
-            sendDirectBluetooth(buildPlainReceiptText(lastTransaction), 'receipt');
-        }
-
-        function printDirectBluetoothTicket(order, target) {
-            if (!order) return;
-            const txt = buildPlainTicketText(order, target);
-            if (!txt) {
-                showToast(`Tidak ada item untuk ${target}`);
-                return;
-            }
-            if (!printers[target].device) { openPrinterModal(); return; }
-            sendDirectBluetooth(txt, target);
-        }
-
-        async function printAllDocuments(trx) {
-            if (!trx) return;
-            const rText = buildPlainReceiptText(trx);
-            const kText = buildPlainTicketText(trx, 'kitchen');
-            const bText = buildPlainTicketText(trx, 'bartender');
-            const hasReceiptBt = printers.receipt && printers.receipt.device;
-            const hasKitchenBt = kText && printers.kitchen && printers.kitchen.device;
-            const hasBarBt = bText && printers.bartender && printers.bartender.device;
-
-            if (hasReceiptBt || hasKitchenBt || hasBarBt) {
-                if (hasReceiptBt) await sendDirectBluetooth(rText, 'receipt');
-                if (hasKitchenBt) await sendDirectBluetooth(kText, 'kitchen');
-                else if (kText && hasReceiptBt) await sendDirectBluetooth(kText, 'receipt');
-                if (hasBarBt) await sendDirectBluetooth(bText, 'bartender');
-                else if (bText && hasReceiptBt) await sendDirectBluetooth(bText, 'receipt');
-                return;
-            }
-
-            const sections = [buildReceiptHTML(trx)];
-            const kHtml = buildTicketHTML(trx, 'kitchen');
-            const bHtml = buildTicketHTML(trx, 'bartender');
-            if (kHtml) sections.push(kHtml);
-            if (bHtml) sections.push(bHtml);
-            triggerPrint(sections.join('<div class="page-break"></div>'), `Struk ${trx.id}`);
-        }
-
-        function printTicket(order, target) {
-            if (printers[target] && printers[target].type === 'Bluetooth' && printers[target].device) {
-                printDirectBluetoothTicket(order, target);
-                return;
-            }
-            const html = buildTicketHTML(order, target);
-            if (!html) { showToast(`Tidak ada item untuk ${target}`); return; }
-            triggerPrint(html, `Tiket ${target}`);
-        }
-
-        async function autoPrintKitchenAndBartender(order) {
-            const kText = buildPlainTicketText(order, 'kitchen');
-            const bText = buildPlainTicketText(order, 'bartender');
-            if (!kText && !bText) return;
-
-            const hasKitchenBt = kText && printers.kitchen && printers.kitchen.device;
-            const hasBarBt = bText && printers.bartender && printers.bartender.device;
-            const hasReceiptBt = printers.receipt && printers.receipt.device;
-
-            if (hasKitchenBt || hasBarBt) {
-                if (hasKitchenBt) await sendDirectBluetooth(kText, 'kitchen');
-                if (hasBarBt) await sendDirectBluetooth(bText, 'bartender');
-                return;
-            }
-
-            if (hasReceiptBt) {
-                if (kText) await sendDirectBluetooth(kText, 'receipt');
-                if (bText) await sendDirectBluetooth(bText, 'receipt');
-                return;
-            }
-
-            // Fallback: jika printer Bluetooth belum terhubung, tetap cetak lewat dialog browser
-            const sections = [];
-            const kHtml = buildTicketHTML(order, 'kitchen');
-            const bHtml = buildTicketHTML(order, 'bartender');
-            if (kHtml) sections.push(kHtml);
-            if (bHtml) sections.push(bHtml);
-            if (sections.length > 0) {
-                triggerPrint(sections.join('<div class="page-break"></div>'), `Tiket Meja ${order.tableNumber || ''}`);
-            } else {
-                showToast('Printer belum terhubung! Hubungkan di menu Printer agar cetak otomatis.');
-            }
-        }
-
-        function openPrinterModal() {
-            const info = document.getElementById('printer-support-info');
-            if (info) {
-                const bt = 'bluetooth' in navigator ? '✅ Didukung' : '❌ Tidak didukung';
-                const usb = 'usb' in navigator ? '✅ Didukung' : '❌ Tidak didukung';
-                info.innerHTML = `Dukungan Browser: <b>Bluetooth</b> ${bt} · <b>USB</b> ${usb}`;
-            }
-            syncReceiptSettingsUI();
-            updatePrinterStatusUI();
-            document.getElementById('printer-modal').classList.remove('hidden');
-        }
-
-        function syncReceiptSettingsUI() {
-            const h = document.getElementById('rc-header-align');
-            const b = document.getElementById('rc-body-align');
-            const f = document.getElementById('rc-footer-align');
-            const s = document.getElementById('rc-font-size');
-            const w = document.getElementById('rc-paper-width');
-            if (h) h.value = receiptSettings.headerAlign;
-            if (b) b.value = receiptSettings.bodyAlign;
-            if (f) f.value = receiptSettings.footerAlign;
-            if (s) s.value = String(receiptSettings.fontSize);
-            if (w) w.value = receiptSettings.paperWidth;
-            renderReceiptLayoutPreview();
-        }
-
-        function updateReceiptSetting(key, value) {
-            receiptSettings[key] = value;
-            saveData();
-            renderReceiptLayoutPreview();
-        }
-
-        function resetReceiptSettings() {
-            receiptSettings = { ...DEFAULT_RECEIPT_SETTINGS };
-            saveData();
-            syncReceiptSettingsUI();
-            showToast('Posisi struk dikembalikan ke default');
-        }
-
-        function renderReceiptLayoutPreview() {
-            const el = document.getElementById('receipt-layout-preview');
-            if (!el) return;
-            el.style.maxWidth = receiptSettings.paperWidth === '54mm' ? '205px' : '275px';
-            const sampleOrder = {
-                id: 'TRX-8995',
-                tableNumber: '2',
-                orderType: 'Makan di Sini',
-                items: [
-                    { name: 'Nasi Uduk', category: 'Nasi Uduk', qty: 1, variantText: 'tanpa bawang', note: '' },
-                    { name: 'Tahu Goreng Asin', category: 'Lauk', qty: 1, variantText: '', note: 'Bagi 4' }
-                ]
-            };
-            el.innerHTML = buildTicketHTML(sampleOrder, 'kitchen');
-        }
-
-        function closePrinterModal() { document.getElementById('printer-modal').classList.add('hidden'); }
-
-        function openPrinterEditModal(role) {
-            const cfg = printerConfigs[role] || DEFAULT_PRINTER_CONFIGS[role];
-            const p = printers[role] || {};
-            document.getElementById('pe-role').value = role;
-            document.getElementById('pe-name').value = cfg.customName || p.name || '';
-            document.getElementById('pe-mac').value = cfg.macAddress || (p.device && p.device.id ? p.device.id : '');
-            document.getElementById('pe-paper').value = cfg.paperWidth || '54mm';
-            document.getElementById('pe-type').value = cfg.printerType || role;
-            document.getElementById('pe-batch').checked = !!cfg.batchPrinting;
-            document.getElementById('pe-product-type').value = cfg.productType || 'Semua';
-            document.getElementById('pe-separate').checked = !!cfg.printEachSeparately;
-            document.getElementById('pe-grouping').checked = !!cfg.groupingPerType;
-            document.getElementById('pe-qty-timestamp').checked = !!cfg.qtyNextToTimestamp;
-            document.getElementById('pe-extra-enter').checked = !!cfg.extraEnter;
-            document.getElementById('printer-edit-modal').classList.remove('hidden');
-        }
-
-        function closePrinterEditModal() {
-            document.getElementById('printer-edit-modal').classList.add('hidden');
-        }
-
-        function logPrinter(msg) {
-            const logEl = document.getElementById('printer-log');
-            if (!logEl) return;
-            const time = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            const line = document.createElement('div');
-            line.textContent = `[${time}] ${msg}`;
-            logEl.appendChild(line);
-            logEl.scrollTop = logEl.scrollHeight;
-        }
-
-        function updatePrinterStatusUI() {
-            const roles = ['receipt', 'kitchen', 'bartender'];
-            let anyConnected = false;
-
-            roles.forEach(role => {
-                const p = printers[role];
-                const cfg = printerConfigs[role] || {};
-                const statusEl = document.getElementById(`status-${role}`);
-                const dotEl = document.getElementById(`dot-${role}`);
-                const discEl = document.getElementById(`disc-${role}`);
-
-                const isConnected = !!(p && p.device);
-                if (isConnected) anyConnected = true;
-
-                if (statusEl) {
-                    statusEl.textContent = isConnected
-                        ? (cfg.customName || p.name || 'Terhubung')
-                        : (cfg.customName ? `${cfg.customName} (Offline)` : 'Belum terhubung');
-                    statusEl.className = isConnected
-                        ? 'text-[11px] font-semibold text-emerald-700 truncate max-w-[110px]'
-                        : 'text-[11px] text-stone-500 truncate max-w-[110px]';
-                }
-                if (dotEl) {
-                    dotEl.className = `w-2.5 h-2.5 rounded-full shrink-0 ${isConnected ? 'bg-emerald-500' : 'bg-red-500'}`;
-                }
-                if (discEl) {
-                    discEl.classList.toggle('hidden', !isConnected);
-                }
-            });
-
-            const headerDot = document.getElementById('header-printer-dot');
-            if (headerDot) {
-                headerDot.className = `w-2 h-2 rounded-full ${anyConnected ? 'bg-emerald-400' : 'bg-red-400'}`;
-            }
-        }
-
-        function savePrinterEditModal() {
-            const role = document.getElementById('pe-role').value;
-            if (!role || !printerConfigs[role]) return;
-            printerConfigs[role] = {
-                customName: document.getElementById('pe-name').value.trim(),
-                macAddress: document.getElementById('pe-mac').value.trim(),
-                paperWidth: document.getElementById('pe-paper').value,
-                printerType: document.getElementById('pe-type').value,
-                batchPrinting: document.getElementById('pe-batch').checked,
-                productType: document.getElementById('pe-product-type').value,
-                printEachSeparately: document.getElementById('pe-separate').checked,
-                groupingPerType: document.getElementById('pe-grouping').checked,
-                qtyNextToTimestamp: document.getElementById('pe-qty-timestamp').checked,
-                extraEnter: document.getElementById('pe-extra-enter').checked
-            };
-            if (role === 'receipt') {
-                receiptSettings.paperWidth = printerConfigs[role].paperWidth;
-            }
-            saveData();
-            updatePrinterStatusUI();
-            closePrinterEditModal();
-            showToast(`Pengaturan printer ${ROLE_LABELS[role] || role} disimpan!`);
         }
 
         async function checkBluetoothPrinter(role = 'receipt') {
@@ -3092,6 +2915,12 @@
                     printerConfigs[role].macAddress = device.id;
                     saveData();
                 }
+                device.addEventListener('gattserverdisconnected', () => {
+                    if (printers[role] && !printers[role].manualDisconnect) {
+                        logPrinter(`INFO (${label}): Koneksi Bluetooth terputus.`);
+                        updatePrinterStatusUI();
+                    }
+                });
                 logPrinter(`Menghubungkan ke "${printers[role].name}"...`);
                 const char = await resolveBluetoothCharacteristic(device, role);
                 updatePrinterStatusUI();
@@ -3107,378 +2936,394 @@
             }
         }
 
+        async function sendDirectBluetooth(text, role = 'receipt') {
+            if (!text) return false;
+            const enc = new TextEncoder();
+            const init = new Uint8Array([0x1B, 0x40]);
+            const body = enc.encode(text);
+            const feed = new Uint8Array([0x1B, 0x64, 0x03]);
+            const payload = new Uint8Array(init.length + body.length + feed.length);
+            payload.set(init, 0);
+            payload.set(body, init.length);
+            payload.set(feed, init.length + body.length);
+            return await sendRawBluetoothBytes(payload, role);
+        }
+
+        async function autoPrintKitchenAndBartender(order) {
+            if (!order || !Array.isArray(order.items) || order.items.length === 0) return;
+            const kitchenText = buildPlainTicketText(order, 'kitchen');
+            const barText = buildPlainTicketText(order, 'bartender');
+
+            let printedKitchen = false;
+            let printedBar = false;
+
+            if (kitchenText) {
+                if (printers.kitchen && printers.kitchen.device && printers.kitchen.type === 'Bluetooth') {
+                    printedKitchen = await sendDirectBluetooth(kitchenText, 'kitchen');
+                } else if (printers.receipt && printers.receipt.device && printers.receipt.type === 'Bluetooth') {
+                    printedKitchen = await sendDirectBluetooth(kitchenText, 'receipt');
+                }
+            }
+            if (barText) {
+                if (printers.bartender && printers.bartender.device && printers.bartender.type === 'Bluetooth') {
+                    printedBar = await sendDirectBluetooth(barText, 'bartender');
+                } else if (printers.receipt && printers.receipt.device && printers.receipt.type === 'Bluetooth') {
+                    printedBar = await sendDirectBluetooth(barText, 'receipt');
+                }
+            }
+
+            if ((kitchenText && !printedKitchen) || (barText && !printedBar)) {
+                const kHtml = buildTicketHTML(order, 'kitchen');
+                const bHtml = buildTicketHTML(order, 'bartender');
+                const combined = [kHtml, bHtml].filter(Boolean).join('<div class="page-break"></div>');
+                if (combined) triggerPrint(combined, 'Tiket Kitchen & Bartender');
+            }
+        }
+
+        async function printAllDocuments(trx) {
+            if (!trx) return;
+            const rText = buildPlainReceiptText(trx);
+            const kText = buildPlainTicketText(trx, 'kitchen');
+            const bText = buildPlainTicketText(trx, 'bartender');
+            let anyBt = false;
+
+            if (printers.receipt && printers.receipt.device && printers.receipt.type === 'Bluetooth') {
+                anyBt = true;
+                await sendDirectBluetooth(rText, 'receipt');
+            }
+            if (kText && (printers.kitchen?.device || printers.receipt?.device)) {
+                anyBt = true;
+                await sendDirectBluetooth(kText, printers.kitchen?.device ? 'kitchen' : 'receipt');
+            }
+            if (bText && (printers.bartender?.device || printers.receipt?.device)) {
+                anyBt = true;
+                await sendDirectBluetooth(bText, printers.bartender?.device ? 'bartender' : 'receipt');
+            }
+            if (!anyBt) {
+                const parts = [buildReceiptHTML(trx), buildTicketHTML(trx, 'kitchen'), buildTicketHTML(trx, 'bartender')].filter(Boolean);
+                triggerPrint(parts.join('<div class="page-break"></div>'), 'Cetak Semua');
+            }
+        }
+
+        function printDirectBluetoothReceipt() {
+            if (!lastTransaction) return;
+            if (printers.receipt?.device && printers.receipt.type === 'Bluetooth') {
+                sendDirectBluetooth(buildPlainReceiptText(lastTransaction), 'receipt');
+            } else {
+                triggerPrint(buildReceiptHTML(lastTransaction), 'Struk Transaksi');
+            }
+        }
+
+        function printDirectBluetoothTicket(order, target) {
+            if (!order) return;
+            const txt = buildPlainTicketText(order, target);
+            if (!txt) { showToast(`Tidak ada item ${target}`); return; }
+            const role = (printers[target]?.device && printers[target].type === 'Bluetooth') ? target : (printers.receipt?.device ? 'receipt' : null);
+            if (role) sendDirectBluetooth(txt, role);
+            else triggerPrint(buildTicketHTML(order, target), `Tiket ${target}`);
+        }
+
+        function printTableTicket(tableId, target) {
+            const t = activeTables.find(x => x.id === tableId);
+            if (t) printDirectBluetoothTicket(t, target);
+        }
+
+        function logPrinter(msg) {
+            const box = document.getElementById('printer-log');
+            if (!box) return;
+            const time = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const line = document.createElement('div');
+            line.textContent = `[${time}] ${msg}`;
+            box.appendChild(line);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function updatePrinterStatusUI() {
+            let anyConnected = false;
+            ['kitchen', 'receipt', 'bartender'].forEach(role => {
+                const p = printers[role];
+                const isConn = Boolean(p && p.device && p.device.gatt && p.device.gatt.connected);
+                if (isConn) anyConnected = true;
+                const statusEl = document.getElementById(`status-${role}`);
+                const dotEl = document.getElementById(`dot-${role}`);
+                const discBtn = document.getElementById(`disc-${role}`);
+                if (statusEl) statusEl.textContent = isConn ? (p.name || 'Terhubung') : 'Belum terhubung';
+                if (dotEl) dotEl.className = `w-2.5 h-2.5 rounded-full shrink-0 ${isConn ? 'bg-emerald-500' : 'bg-red-500'}`;
+                if (discBtn) discBtn.classList.toggle('hidden', !isConn);
+            });
+            const headerDot = document.getElementById('header-printer-dot');
+            if (headerDot) headerDot.className = `w-2 h-2 rounded-full ${anyConnected ? 'bg-emerald-400' : 'bg-red-400'}`;
+        }
+
         function disconnectPairedPrinter(role) {
             const p = printers[role];
-            if (p) {
-                p.manualDisconnect = true;
-                if (p.device && p.device.gatt && p.device.gatt.connected) {
-                    try { p.device.gatt.disconnect(); } catch (e) {}
-                }
-            }
-            if (p && p.name) logPrinter(`Koneksi printer ${ROLE_LABELS[role]} ("${p.name}") diputuskan.`);
-            printers[role] = { type: null, name: null, device: null, characteristic: null, manualDisconnect: true };
+            if (!p) return;
+            p.manualDisconnect = true;
+            try { if (p.device && p.device.gatt && p.device.gatt.connected) p.device.gatt.disconnect(); } catch (e) {}
+            printers[role] = { type: null, name: null, device: null, characteristic: null, manualDisconnect: false };
             updatePrinterStatusUI();
+            logPrinter(`Printer ${ROLE_LABELS[role] || role} diputuskan.`);
         }
 
-        async function testPrintReceipt() {
-            const now = new Date();
-            const connectedRoles = ['receipt', 'kitchen', 'bartender'].filter(r => printers[r] && printers[r].device);
-            if (connectedRoles.length > 0) {
-                const width = receiptSettings.paperWidth === '54mm' ? 32 : 42;
-                const center = (txt) => ' '.repeat(Math.max(0, Math.floor((width - txt.length) / 2))) + txt;
-                const sep = '-'.repeat(width);
-                for (const role of connectedRoles) {
-                    const plain = [
-                        center('TES CETAK PRINTER'),
-                        center(`(${ROLE_LABELS[role].toUpperCase()})`),
-                        center('RUMAH UDUK'),
-                        center(`${now.toLocaleDateString('id-ID')} ${now.toLocaleTimeString('id-ID')}`),
-                        sep,
-                        `Struk     : ${printers.receipt.name || '-'}`,
-                        `Kitchen   : ${printers.kitchen.name || '-'}`,
-                        `Bartender : ${printers.bartender.name || '-'}`,
-                        sep,
-                        center('Jika struk ini terbaca jelas,'),
-                        center('printer siap digunakan!'),
-                        '\n\n'
-                    ].join('\n');
-                    logPrinter(`Mengirim Test Print ke ${ROLE_LABELS[role]} (${printers[role].name})...`);
-                    await sendDirectBluetooth(plain, role);
-                }
-                return;
+        function openPrinterModal() {
+            updatePrinterStatusUI();
+            const info = document.getElementById('printer-support-info');
+            if (info) {
+                info.textContent = ('bluetooth' in navigator)
+                    ? '✅ Browser mendukung Web Bluetooth (Chrome / Edge).'
+                    : '⚠️ Browser ini tidak mendukung Web Bluetooth. Gunakan Chrome Android atau Edge Desktop.';
             }
-            const html = `
-                <div class="text-center border-b">
-                    ${buildReceiptLogoHTML()}
-                    <div class="font-bold text-sm">TES CETAK PRINTER</div>
-                    <div>RUMAH UDUK</div>
-                    <div>${now.toLocaleDateString('id-ID')} ${now.toLocaleTimeString('id-ID')}</div>
-                </div>
-                <div class="text-center" style="padding:8px 0;">
-                    <div>Struk: ${printers.receipt.name || '-'}</div>
-                    <div>Kitchen: ${printers.kitchen.name || '-'}</div>
-                    <div>Bartender: ${printers.bartender.name || '-'}</div>
-                    <div class="font-bold" style="margin-top:6px;">Jika struk ini terbaca jelas, printer siap digunakan!</div>
-                </div>
-            `;
-            logPrinter('Printer Bluetooth belum terhubung. Membuka dialog cetak browser...');
-            triggerPrint(html, 'Test Print - POS Rumah Uduk');
+            const ha = document.getElementById('rc-header-align'); if (ha) ha.value = receiptSettings.headerAlign;
+            const ba = document.getElementById('rc-body-align'); if (ba) ba.value = receiptSettings.bodyAlign;
+            const fa = document.getElementById('rc-footer-align'); if (fa) fa.value = receiptSettings.footerAlign;
+            const fs = document.getElementById('rc-font-size'); if (fs) fs.value = String(receiptSettings.fontSize);
+            const pw = document.getElementById('rc-paper-width'); if (pw) pw.value = receiptSettings.paperWidth;
+            renderReceiptLayoutPreview();
+            document.getElementById('printer-modal')?.classList.remove('hidden');
+        }
+        function closePrinterModal() { document.getElementById('printer-modal')?.classList.add('hidden'); }
+
+        function openPrinterEditModal(role) {
+            const cfg = printerConfigs[role] || DEFAULT_PRINTER_CONFIGS[role];
+            document.getElementById('pe-role').value = role;
+            document.getElementById('pe-name').value = cfg.customName || printers[role]?.name || '';
+            document.getElementById('pe-mac').value = cfg.macAddress || '';
+            document.getElementById('pe-paper').value = cfg.paperWidth || '54mm';
+            document.getElementById('pe-type').value = cfg.printerType || role;
+            document.getElementById('pe-batch').checked = !!cfg.batchPrinting;
+            document.getElementById('pe-product-type').value = cfg.productType || 'Semua';
+            document.getElementById('pe-separate').checked = !!cfg.printEachSeparately;
+            document.getElementById('pe-grouping').checked = !!cfg.groupingPerType;
+            document.getElementById('pe-qty-timestamp').checked = !!cfg.qtyNextToTimestamp;
+            document.getElementById('pe-extra-enter').checked = !!cfg.extraEnter;
+            document.getElementById('printer-edit-modal')?.classList.remove('hidden');
+        }
+        function closePrinterEditModal() { document.getElementById('printer-edit-modal')?.classList.add('hidden'); }
+        function savePrinterEditModal() {
+            const role = document.getElementById('pe-role').value;
+            if (!role) return;
+            printerConfigs[role] = {
+                customName: document.getElementById('pe-name').value.trim(),
+                macAddress: document.getElementById('pe-mac').value.trim(),
+                paperWidth: document.getElementById('pe-paper').value,
+                printerType: document.getElementById('pe-type').value,
+                batchPrinting: document.getElementById('pe-batch').checked,
+                productType: document.getElementById('pe-product-type').value,
+                printEachSeparately: document.getElementById('pe-separate').checked,
+                groupingPerType: document.getElementById('pe-grouping').checked,
+                qtyNextToTimestamp: document.getElementById('pe-qty-timestamp').checked,
+                extraEnter: document.getElementById('pe-extra-enter').checked
+            };
+            saveData();
+            closePrinterEditModal();
+            showToast(`Pengaturan printer ${ROLE_LABELS[role] || role} disimpan`);
         }
 
-        // --- 10. QR CODE MEJA GENERATOR ---
-        let qrInstance = null;
-
-        function openQrGeneratorModal() {
-            const baseInput = document.getElementById('qr-base-url-input');
-            if (baseInput && !baseInput.value) {
-                const origin = window.location.origin;
-                if (origin && origin !== 'null' && !origin.startsWith('file:')) {
-                    baseInput.value = origin + window.location.pathname;
-                } else {
-                    baseInput.value = 'https://pos-rumah-uduk.netlify.app';
-                }
-            }
-            document.getElementById('qr-generator-modal')?.classList.remove('hidden');
-            generateTableQr();
-        }
-
-        function closeQrGeneratorModal() {
-            document.getElementById('qr-generator-modal')?.classList.add('hidden');
-        }
-
-        function generateTableQr() {
-            const tableVal = (document.getElementById('qr-table-input')?.value || '01').trim();
-            const baseUrl = (document.getElementById('qr-base-url-input')?.value || 'https://pos-rumah-uduk.netlify.app').trim();
-            const sep = baseUrl.includes('?') ? '&' : '?';
-            const finalUrl = `${baseUrl}${sep}meja=${encodeURIComponent(tableVal)}`;
-
-            const labelEl = document.getElementById('qr-card-table-label');
-            const previewEl = document.getElementById('qr-url-preview');
-            const container = document.getElementById('qr-code-container');
-
-            if (labelEl) labelEl.textContent = `MEJA ${tableVal.toUpperCase()}`;
-            if (previewEl) previewEl.textContent = finalUrl;
-            if (!container) return;
-
-            container.innerHTML = '';
-            if (typeof QRCode !== 'undefined') {
-                qrInstance = new QRCode(container, {
-                    text: finalUrl,
-                    width: 170,
-                    height: 170,
-                    colorDark: '#1c1917',
-                    colorLight: '#ffffff',
-                    correctLevel: QRCode.CorrectLevel.M
-                });
+        function testPrintReceipt() {
+            const dummy = {
+                id: 'TEST-001',
+                date: new Date().toISOString(),
+                orderType: 'Makan di Sini',
+                tableNumber: '01',
+                items: [{ name: 'Nasi Uduk Komplit', qty: 1, unitPrice: 22000, variantText: 'Sedang', note: 'Tes cetak' }],
+                total: 22000, paymentMethod: 'Tunai', received: 50000, change: 28000
+            };
+            if (printers.receipt?.device && printers.receipt.type === 'Bluetooth') {
+                sendDirectBluetooth(buildPlainReceiptText(dummy), 'receipt');
             } else {
-                container.innerHTML = '<p class="text-[11px] text-red-600 font-semibold">Library QRCode belum termuat.</p>';
+                triggerPrint(buildReceiptHTML(dummy), 'Tes Cetak Struk');
             }
         }
 
-        function downloadTableQr() {
-            const tableVal = (document.getElementById('qr-table-input')?.value || '01').trim();
-            const container = document.getElementById('qr-code-container');
-            const canvas = container?.querySelector('canvas');
-            const img = container?.querySelector('img');
-            const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
-            if (!dataUrl) {
-                showToast('QR Code belum siap diunduh');
-                return;
-            }
-            const a = document.createElement('a');
-            a.href = dataUrl;
-            a.download = `QR-Meja-${tableVal}.png`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            showToast(`QR Meja ${tableVal} diunduh!`);
+        function updateReceiptSetting(key, val) {
+            receiptSettings[key] = val;
+            saveData();
+            renderReceiptLayoutPreview();
+        }
+        function resetReceiptSettings() {
+            receiptSettings = { ...DEFAULT_RECEIPT_SETTINGS };
+            saveData();
+            openPrinterModal();
+        }
+        function renderReceiptLayoutPreview() {
+            const box = document.getElementById('receipt-layout-preview');
+            if (!box) return;
+            box.style.width = receiptSettings.paperWidth === '54mm' ? '210px' : '270px';
+            box.style.fontSize = receiptSettings.fontSize + 'px';
+            box.innerHTML = `
+                <div style="text-align:${receiptSettings.headerAlign}; border-bottom:1px dashed #ccc; padding-bottom:4px; margin-bottom:4px;">
+                    <div style="font-weight:bold;">RUMAH UDUK</div>
+                    <div style="font-size:10px;">Contoh Struk</div>
+                </div>
+                <div style="text-align:${receiptSettings.bodyAlign}; border-bottom:1px dashed #ccc; padding-bottom:4px; margin-bottom:4px;">
+                    1x Nasi Uduk - Rp 22.000
+                </div>
+                <div style="text-align:${receiptSettings.footerAlign}; font-size:10px;">Terima kasih!</div>
+            `;
         }
 
-        // --- 11. RIWAYAT TRANSAKSI & CETAK LAPORAN HARI INI ---
+        // --- 10. RIWAYAT & LAPORAN ---
         function renderHistoryView() {
-            const now = new Date();
-            const todayStr = now.toDateString();
+            const todayStr = new Date().toDateString();
             const todayTrx = transactions.filter(t => new Date(t.date).toDateString() === todayStr);
             const todayTotal = todayTrx.reduce((s, t) => s + (Number(t.total) || 0), 0);
-
             const sumEl = document.getElementById('history-summary-text');
             if (sumEl) sumEl.textContent = `Hari ini: ${todayTrx.length} transaksi · Total ${formatRp(todayTotal)}`;
 
-            const listEl = document.getElementById('history-list');
-            if (listEl) {
+            const list = document.getElementById('history-list');
+            if (list) {
                 if (transactions.length === 0) {
-                    listEl.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-stone-400 text-xs border border-stone-200">Belum ada riwayat transaksi.</div>`;
+                    list.innerHTML = `<div class="bg-white rounded-2xl p-10 text-center text-stone-400 text-sm border border-stone-200">Belum ada riwayat transaksi.</div>`;
                 } else {
-                    listEl.innerHTML = transactions.map(t => `
-                        <div class="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                            <div class="space-y-1 min-w-0">
-                                <div class="flex flex-wrap items-center gap-2">
+                    list.innerHTML = transactions.slice(0, 50).map(t => `
+                        <div class="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-sm flex flex-wrap items-center justify-between gap-2">
+                            <div class="space-y-0.5">
+                                <div class="flex items-center gap-2">
                                     <span class="font-extrabold text-xs text-stone-800">${t.id}</span>
-                                    <span class="px-2 py-0.5 bg-amber-100 text-amber-900 font-bold text-[10px] rounded-full">${t.orderType}${t.tableNumber ? ' · Meja ' + t.tableNumber : ''}</span>
-                                    <span class="px-2 py-0.5 bg-stone-100 text-stone-600 font-semibold text-[10px] rounded-full">${t.paymentMethod}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600">${t.orderType}${t.tableNumber ? ' · Meja ' + t.tableNumber : ''}</span>
                                 </div>
-                                <p class="text-[11px] text-stone-500">${new Date(t.date).toLocaleString('id-ID')}</p>
-                                <p class="text-[11px] text-stone-600 truncate">${(t.items || []).map(i => `${i.qty}x ${i.name}`).join(', ')}</p>
+                                <p class="text-[11px] text-stone-500">${new Date(t.date).toLocaleString('id-ID')} · ${t.paymentMethod}</p>
                             </div>
-                            <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                                <span class="font-extrabold text-sm text-red-800">${formatRp(t.total)}</span>
-                                <button onclick='lastTransaction = ${JSON.stringify(t).replace(/'/g, "&#39;")}; showReceiptModal(lastTransaction)' class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-[11px] rounded-xl">Lihat Struk</button>
+                            <div class="flex items-center gap-3">
+                                <span class="font-extrabold text-sm text-amber-800">${formatRp(t.total)}</span>
+                                <button onclick="reprintTransaction('${t.id}')" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-[11px] rounded-lg">🖨️ Struk</button>
                             </div>
                         </div>
                     `).join('');
                 }
             }
 
-            // Log Void (Khusus Owner)
             const voidSec = document.getElementById('void-log-section');
             if (voidSec) {
-                const showVoid = isOwnerRole(currentUser);
-                voidSec.classList.toggle('hidden', !showVoid);
-                if (showVoid) {
-                    const todayVoids = voidLogs.filter(v => new Date(v.date).toDateString() === todayStr);
-                    const todayVoidTotal = todayVoids.reduce((s, v) => s + (Number(v.amount) || 0), 0);
-                    const voidSum = document.getElementById('void-summary-text');
-                    if (voidSum) voidSum.textContent = `Hari ini: ${todayVoids.length} void · Total ${formatRp(todayVoidTotal)}`;
-                    const voidList = document.getElementById('void-log-list');
-                    if (voidList) {
-                        if (voidLogs.length === 0) {
-                            voidList.innerHTML = `<p class="text-[11px] text-stone-400">Belum ada catatan void.</p>`;
-                        } else {
-                            voidList.innerHTML = voidLogs.map(v => `
-                                <div class="bg-red-50/60 border border-red-100 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
-                                    <div class="min-w-0">
-                                        <p class="font-bold text-red-900 truncate">${v.type}: ${v.description}</p>
-                                        <p class="text-[10px] text-stone-500">${new Date(v.date).toLocaleString('id-ID')} · ${v.user}${v.tableNumber ? ' · Meja ' + v.tableNumber : ''}</p>
+                voidSec.classList.toggle('hidden', !isOwnerRole(currentUser));
+                const todayVoids = voidLogs.filter(v => new Date(v.date).toDateString() === todayStr);
+                const vSum = todayVoids.reduce((s, v) => s + (Number(v.amount) || 0), 0);
+                const vsEl = document.getElementById('void-summary-text');
+                if (vsEl) vsEl.textContent = `Hari ini: ${todayVoids.length} void · Total ${formatRp(vSum)}`;
+
+                const voidList = document.getElementById('void-log-list');
+                if (voidList) {
+                    if (voidLogs.length === 0) {
+                        voidList.innerHTML = `<div class="bg-red-50/60 border border-red-100 rounded-xl p-4 text-center text-red-400 text-xs">Belum ada catatan void.</div>`;
+                    } else {
+                        voidList.innerHTML = voidLogs.slice(0, 50).map(v => `
+                            <div class="bg-red-50/60 border border-red-100 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                                <div class="space-y-0.5 min-w-0">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="px-2 py-0.5 bg-red-100 text-red-800 text-[10px] font-bold rounded-full">${v.type}</span>
+                                        ${v.tableNumber ? `<span class="px-2 py-0.5 bg-amber-100 text-amber-900 text-[10px] font-bold rounded-full">Meja ${v.tableNumber}</span>` : ''}
+                                        <span class="text-[10px] text-stone-400 font-mono">${v.id}</span>
                                     </div>
-                                    <span class="font-bold text-red-700 shrink-0">-${formatRp(v.amount)}</span>
+                                    <p class="font-bold text-xs text-stone-800">${v.qty}x ${v.description}</p>
+                                    <p class="text-[10px] text-stone-500">${new Date(v.date).toLocaleString('id-ID')} · Oleh: <b>${v.user}</b> (${v.role})</p>
                                 </div>
-                            `).join('');
-                        }
+                                <span class="font-extrabold text-xs text-red-700 shrink-0">-${formatRp(v.amount)}</span>
+                            </div>
+                        `).join('');
                     }
                 }
             }
         }
 
-        async function printTodayReport() {
-            const now = new Date();
-            const todayStr = now.toDateString();
+        function reprintTransaction(id) {
+            const trx = transactions.find(t => t.id === id);
+            if (!trx) return;
+            lastTransaction = trx;
+            showReceiptModal(trx);
+        }
+
+        function printTodayReport() {
+            const todayStr = new Date().toDateString();
             const todayTrx = transactions.filter(t => new Date(t.date).toDateString() === todayStr);
             const totalSales = todayTrx.reduce((s, t) => s + (Number(t.total) || 0), 0);
-            const totalDiscount = todayTrx.reduce((s, t) => s + (Number(t.discountAmount) || 0), 0);
-            const byMethod = {};
-            const itemSummary = {};
-
-            todayTrx.forEach(trx => {
-                const m = trx.paymentMethod || 'Tunai';
-                byMethod[m] = (byMethod[m] || 0) + (Number(trx.total) || 0);
-                (trx.items || []).forEach(it => {
-                    const key = it.name || 'Menu';
-                    if (!itemSummary[key]) itemSummary[key] = { qty: 0, total: 0 };
-                    itemSummary[key].qty += Number(it.qty) || 0;
-                    itemSummary[key].total += (Number(it.unitPrice) || 0) * (Number(it.qty) || 0);
-                });
-            });
-
-            const todayVoids = voidLogs.filter(v => new Date(v.date).toDateString() === todayStr);
-            const totalVoid = todayVoids.reduce((s, v) => s + (Number(v.amount) || 0), 0);
-
-            if (printers.receipt && printers.receipt.device && printers.receipt.type === 'Bluetooth') {
-                const width = receiptSettings.paperWidth === '54mm' ? 32 : 42;
-                const center = (txt) => ' '.repeat(Math.max(0, Math.floor((width - txt.length) / 2))) + txt;
-                const line = (l, r) => l + ' '.repeat(Math.max(1, width - l.length - r.length)) + r;
-                const sep = '-'.repeat(width);
-
-                const rows = [
-                    center('LAPORAN PENJUALAN HARI INI'),
-                    center('RUMAH UDUK'),
-                    center(now.toLocaleDateString('id-ID')),
-                    center('Cetak: ' + now.toLocaleTimeString('id-ID')),
-                    sep,
-                    line('Total Transaksi', String(todayTrx.length)),
-                    line('Total Penjualan', formatRp(totalSales)),
-                    ...(totalDiscount > 0 ? [line('Total Diskon', '-' + formatRp(totalDiscount))] : []),
-                    ...(todayVoids.length > 0 ? [line(`Void (${todayVoids.length}x)`, formatRp(totalVoid))] : []),
-                    sep,
-                    'METODE PEMBAYARAN:'
-                ];
-                Object.entries(byMethod).forEach(([k, v]) => rows.push(line(k, formatRp(v))));
-                rows.push(sep);
-                rows.push('ITEM TERJUAL:');
-                const sortedItems = Object.entries(itemSummary).sort((a, b) => b[1].qty - a[1].qty);
-                if (sortedItems.length === 0) {
-                    rows.push('(Belum ada penjualan)');
-                } else {
-                    sortedItems.forEach(([name, d]) => rows.push(line(`${d.qty}x ${name}`, formatRp(d.total))));
-                }
-                rows.push(sep);
-                rows.push(center('Dicetak oleh: ' + getServedByName()));
-                rows.push('\n\n');
-                await sendDirectBluetooth(rows.join('\n'), 'receipt');
-                return;
-            }
-
+            const itemMap = {};
+            todayTrx.forEach(t => (t.items || []).forEach(i => {
+                if (!itemMap[i.name]) itemMap[i.name] = { qty: 0, rev: 0 };
+                itemMap[i.name].qty += i.qty;
+                itemMap[i.name].rev += i.unitPrice * i.qty;
+            }));
+            const rowsHtml = Object.entries(itemMap).map(([n, d]) => `<div class="flex"><span>${d.qty}x ${n}</span><span>${formatRp(d.rev)}</span></div>`).join('');
             const html = `
-                <div style="text-align:${receiptSettings.headerAlign};" class="border-b">
-                    ${buildReceiptLogoHTML()}
-                    <div class="font-bold">LAPORAN PENJUALAN HARI INI</div>
-                    <div class="font-bold">RUMAH UDUK</div>
-                    <div>${now.toLocaleDateString('id-ID')} · ${now.toLocaleTimeString('id-ID')}</div>
+                <div class="text-center border-b">
+                    <div class="font-bold">LAPORAN HARI INI</div>
+                    <div>${new Date().toLocaleDateString('id-ID')}</div>
                 </div>
-                <div class="border-b">
-                    <div class="flex"><span>Total Transaksi</span><span class="font-bold">${todayTrx.length}</span></div>
-                    <div class="flex"><span>Total Penjualan</span><span class="font-bold">${formatRp(totalSales)}</span></div>
-                    ${totalDiscount > 0 ? `<div class="flex"><span>Total Diskon</span><span>-${formatRp(totalDiscount)}</span></div>` : ''}
-                    ${todayVoids.length > 0 ? `<div class="flex"><span>Total Void (${todayVoids.length}x)</span><span>${formatRp(totalVoid)}</span></div>` : ''}
-                </div>
-                <div class="border-b">
-                    <div class="font-bold" style="margin-bottom:4px;">Metode Pembayaran</div>
-                    ${Object.keys(byMethod).length === 0 ? '<div>-</div>' : Object.entries(byMethod).map(([k, v]) => `<div class="flex"><span>${k}</span><span>${formatRp(v)}</span></div>`).join('')}
-                </div>
-                <div class="border-b">
-                    <div class="font-bold" style="margin-bottom:4px;">Item Terjual</div>
-                    ${Object.keys(itemSummary).length === 0 ? '<div>Belum ada penjualan</div>' : Object.entries(itemSummary).sort((a, b) => b[1].qty - a[1].qty).map(([name, d]) => `<div class="flex"><span>${d.qty}x ${name}</span><span>${formatRp(d.total)}</span></div>`).join('')}
-                </div>
-                <div style="text-align:${receiptSettings.footerAlign}; margin-top:6px;">Dicetak oleh: ${getServedByName()}</div>
+                <div class="border-b">${rowsHtml || '<div>Belum ada penjualan</div>'}</div>
+                <div class="flex font-bold"><span>Total (${todayTrx.length} trx)</span><span>${formatRp(totalSales)}</span></div>
             `;
-            triggerPrint(html, `Laporan Harian ${now.toLocaleDateString('id-ID')}`);
-        }
-
-        function printTableTicket(tableId, target) {
-            const t = activeTables.find(x => x.id === tableId);
-            if (!t) return;
-            printTicket(t, target);
-        }
-
-        // --- 11B. KELOLA KATEGORI & MENU ---
-        function renderManageCategories() {
-            const el = document.getElementById('manage-categories-list');
-            if (!el) return;
-            if (categories.length === 0) {
-                el.innerHTML = `<span class="text-xs text-stone-400">Belum ada kategori.</span>`;
-                return;
+            if (printers.receipt?.device && printers.receipt.type === 'Bluetooth') {
+                const lines = ['LAPORAN HARI INI', new Date().toLocaleDateString('id-ID'), '-'.repeat(32)];
+                Object.entries(itemMap).forEach(([n, d]) => lines.push(`${d.qty}x ${n} (${formatRp(d.rev)})`));
+                lines.push('-'.repeat(32), `Total (${todayTrx.length} trx): ${formatRp(totalSales)}`, '\n\n');
+                sendDirectBluetooth(lines.join('\n'), 'receipt');
+            } else {
+                triggerPrint(html, 'Laporan Hari Ini');
             }
-            el.innerHTML = categories.map(cat => `
-                <div class="inline-flex items-center gap-1.5 bg-stone-100 border border-stone-200 px-3 py-1.5 rounded-full text-xs font-bold text-stone-700">
-                    <span>${cat}</span>
-                    <button type="button" onclick="deleteCategory('${cat.replace(/'/g, "\\'")}')" class="text-red-600 hover:text-red-800 font-extrabold leading-none" title="Hapus kategori">&times;</button>
-                </div>
+        }
+
+        // --- 11. KELOLA MENU & KATEGORI ---
+        function renderManageCategories() {
+            const list = document.getElementById('manage-categories-list');
+            if (!list) return;
+            list.innerHTML = categories.map(cat => `
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-stone-100 border border-stone-200 rounded-full text-xs font-semibold text-stone-700">
+                    ${cat}
+                    <button onclick="deleteCategory('${cat.replace(/'/g, "\\'")}')" class="text-red-500 hover:text-red-700 font-bold">&times;</button>
+                </span>
             `).join('');
         }
-
         function addCategory() {
             const input = document.getElementById('new-category-input');
             const name = (input?.value || '').trim();
-            if (!name) { showToast('Nama kategori tidak boleh kosong'); return; }
-            if (categories.some(c => c.toLowerCase() === name.toLowerCase())) {
-                showToast('Kategori sudah ada!');
-                return;
-            }
+            if (!name) return;
+            if (categories.includes(name)) { showToast('Kategori sudah ada'); return; }
             categories.push(name);
-            if (input) input.value = '';
+            input.value = '';
             saveData();
-            renderManageCategories();
             renderCategoryTabs();
+            renderManageCategories();
             showToast(`Kategori "${name}" ditambahkan`);
         }
-
         function deleteCategory(name) {
-            showConfirm('Hapus Kategori', `Hapus kategori "${name}"? Menu di dalamnya tetap tersimpan.`, () => {
-                categories = categories.filter(c => c !== name);
-                if (activeCategory === name) activeCategory = 'Semua';
-                saveData();
-                renderManageCategories();
-                renderCategoryTabs();
-                renderMenuGrid();
-                showToast(`Kategori "${name}" dihapus`);
-            });
+            categories = categories.filter(c => c !== name);
+            saveData();
+            renderCategoryTabs();
+            renderManageCategories();
         }
-
         function renderManageMenuList() {
-            const el = document.getElementById('manage-menu-list');
-            if (!el) return;
-            if (menuItems.length === 0) {
-                el.innerHTML = `<div class="col-span-full text-center py-8 text-stone-400 text-xs">Belum ada menu. Klik "+ Tambah Menu" untuk menambahkan.</div>`;
-                return;
-            }
-            el.innerHTML = menuItems.map(m => `
-                <div class="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 flex flex-col justify-between gap-2.5">
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
-                            <p class="font-bold text-sm text-stone-800 truncate">${m.emoji || '🍽️'} ${m.name}</p>
-                            <p class="text-[11px] text-stone-500">${m.category}${m.variants && m.variants.length ? ` · ${m.variants.length} variasi` : ''}</p>
-                        </div>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${m.stock <= 5 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">Stok: ${m.stock}</span>
+            const list = document.getElementById('manage-menu-list');
+            if (!list) return;
+            list.innerHTML = menuItems.map(m => `
+                <div class="bg-stone-50 border border-stone-200 rounded-xl p-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="font-bold text-xs text-stone-800 truncate">${m.emoji || '🍽️'} ${m.name}</p>
+                        <p class="text-[11px] text-stone-500">${m.category} · ${formatRp(m.price)} · Stok: ${m.stock}</p>
                     </div>
-                    <div class="flex items-center justify-between pt-2 border-t border-stone-200/70">
-                        <span class="font-extrabold text-sm text-red-800">${formatRp(m.price)}</span>
-                        <div class="flex gap-1.5">
-                            <button type="button" onclick="openMenuFormModal('${m.id}')" class="px-2.5 py-1 bg-white border border-stone-300 hover:bg-stone-100 text-stone-700 font-bold text-[11px] rounded-lg">Edit</button>
-                            <button type="button" onclick="deleteMenuItem('${m.id}')" class="px-2.5 py-1 bg-red-50 border border-red-200 hover:bg-red-100 text-red-600 font-bold text-[11px] rounded-lg">Hapus</button>
-                        </div>
+                    <div class="flex gap-1.5 shrink-0">
+                        <button onclick="openMenuFormModal('${m.id}')" class="px-2.5 py-1 bg-white border border-stone-300 rounded-lg text-[10px] font-bold">Edit</button>
+                        <button onclick="deleteMenuItem('${m.id}')" class="px-2.5 py-1 bg-red-50 text-red-600 border border-red-200 rounded-lg text-[10px] font-bold">Hapus</button>
                     </div>
                 </div>
             `).join('');
         }
-
         function openMenuFormModal(id = null) {
-            const catSelect = document.getElementById('menu-category-input');
-            if (catSelect) {
-                catSelect.innerHTML = categories.map(c => `<option value="${c}">${c}</option>`).join('');
-            }
-            const editor = document.getElementById('menu-variants-editor');
-            if (editor) editor.innerHTML = '';
-
+            const catSel = document.getElementById('menu-category-input');
+            if (catSel) catSel.innerHTML = categories.map(c => `<option value="${c}">${c}</option>`).join('');
+            const varEd = document.getElementById('menu-variants-editor');
+            if (varEd) varEd.innerHTML = '';
             if (id) {
                 const m = menuItems.find(x => x.id === id);
                 if (!m) return;
                 document.getElementById('menu-form-title').textContent = 'Edit Menu';
                 document.getElementById('edit-menu-id').value = m.id;
                 document.getElementById('menu-name-input').value = m.name;
-                if (catSelect) catSelect.value = m.category;
-                document.getElementById('menu-emoji-input').value = m.emoji || '🍽️';
+                document.getElementById('menu-category-input').value = m.category;
+                document.getElementById('menu-emoji-input').value = m.emoji || '🍚';
                 document.getElementById('menu-price-input').value = m.price;
                 document.getElementById('menu-stock-input').value = m.stock;
-                (m.variants || []).forEach(v => addMenuVariantRow(v));
+                if (Array.isArray(m.variants)) {
+                    m.variants.forEach(v => addMenuVariantRow(v));
+                }
             } else {
                 document.getElementById('menu-form-title').textContent = 'Tambah Menu';
                 document.getElementById('edit-menu-id').value = '';
@@ -3487,107 +3332,137 @@
                 document.getElementById('menu-price-input').value = '';
                 document.getElementById('menu-stock-input').value = 25;
             }
-            document.getElementById('menu-form-modal').classList.remove('hidden');
+            document.getElementById('menu-form-modal')?.classList.remove('hidden');
         }
-
-        function closeMenuFormModal() {
-            document.getElementById('menu-form-modal').classList.add('hidden');
-        }
-
-        function addMenuVariantRow(v = null) {
-            const editor = document.getElementById('menu-variants-editor');
-            if (!editor) return;
+        function closeMenuFormModal() { document.getElementById('menu-form-modal')?.classList.add('hidden'); }
+        function addMenuVariantRow(data = null) {
+            const ed = document.getElementById('menu-variants-editor');
+            if (!ed) return;
             const row = document.createElement('div');
-            row.className = 'variant-row bg-stone-50 border border-stone-200 rounded-xl p-2.5 space-y-2';
+            row.className = 'var-edit-row bg-stone-50 p-2.5 rounded-xl border border-stone-200 space-y-2';
+            const vName = data && data.name ? String(data.name).replace(/"/g, '&quot;') : '';
+            const vPrice = data && data.price !== undefined ? Number(data.price) : 0;
+            const vStock = data && data.stock !== undefined ? Number(data.stock) : 25;
             row.innerHTML = `
-                <div class="flex items-center gap-1.5">
-                    <input type="text" value="${v ? (v.name || '').replace(/"/g, '&quot;') : ''}" placeholder="Nama variasi (cth: Level Pedas)" class="v-name flex-1 min-w-0 px-2 py-1.5 bg-white border border-stone-300 rounded-lg text-[11px]">
-                    <input type="number" value="${v ? (v.price || 0) : 0}" placeholder="Harga +" class="v-price w-20 px-2 py-1.5 bg-white border border-stone-300 rounded-lg text-[11px]">
-                    <input type="number" value="${v ? parseStockValue(v.stock, 25) : 25}" placeholder="Stok" class="v-stock w-14 px-2 py-1.5 bg-white border border-stone-300 rounded-lg text-[11px]">
-                    <button type="button" onclick="this.closest('.variant-row').remove()" class="text-red-600 font-bold px-1">&times;</button>
+                <div class="flex gap-1.5 items-center">
+                    <input type="text" value="${vName}" placeholder="Nama variasi (cth: Level Pedas)" class="var-name flex-1 min-w-0 px-2 py-1.5 bg-white border border-stone-300 rounded-lg text-[11px]">
+                    <input type="number" value="${vPrice}" placeholder="Harga +" class="var-price w-20 px-2 py-1.5 bg-white border border-stone-300 rounded-lg text-[11px]">
+                    <input type="number" value="${vStock}" placeholder="Stok" class="var-stock w-14 px-2 py-1.5 bg-white border border-stone-300 rounded-lg text-[11px]">
+                    <button type="button" onclick="this.closest('.var-edit-row').remove()" class="text-red-500 hover:text-red-700 font-bold px-1.5" title="Hapus variasi">&times;</button>
                 </div>
-                <div class="sub-variants-wrap pl-3 border-l-2 border-red-200 space-y-1"></div>
-                <button type="button" onclick="addSubVariantRow(this.previousElementSibling)" class="text-[10px] font-bold text-red-800 hover:underline">+ Sub-variasi</button>
+                <div class="pl-3 border-l-2 border-red-200 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-semibold text-stone-500">Sub-variasi (opsional)</span>
+                        <button type="button" onclick="addSubVariantRow(this)" class="px-2 py-0.5 bg-white hover:bg-red-50 text-red-700 border border-red-200 rounded text-[10px] font-bold">+ Sub-variasi</button>
+                    </div>
+                    <div class="sub-variants-editor space-y-1"></div>
+                </div>
             `;
-            editor.appendChild(row);
-            const subWrap = row.querySelector('.sub-variants-wrap');
-            if (v && Array.isArray(v.subVariants)) {
-                v.subVariants.forEach(sv => addSubVariantRow(subWrap, sv));
+            ed.appendChild(row);
+            if (data && Array.isArray(data.subVariants) && data.subVariants.length > 0) {
+                const subEd = row.querySelector('.sub-variants-editor');
+                data.subVariants.forEach(sv => addSubVariantRow(subEd, sv));
             }
         }
-
-        function addSubVariantRow(container, sv = null) {
-            if (!container) return;
+        function addSubVariantRow(target, data = null) {
+            const subEd = target && target.classList && target.classList.contains('sub-variants-editor')
+                ? target
+                : target?.closest('.var-edit-row')?.querySelector('.sub-variants-editor');
+            if (!subEd) return;
             const sRow = document.createElement('div');
-            sRow.className = 'sub-variant-row flex items-center gap-1.5';
+            sRow.className = 'sub-var-edit-row flex gap-1.5 items-center';
+            const sName = data && data.name ? String(data.name).replace(/"/g, '&quot;') : '';
+            const sPrice = data && data.price !== undefined ? Number(data.price) : 0;
+            const sStock = data && data.stock !== undefined ? Number(data.stock) : 25;
             sRow.innerHTML = `
-                <input type="text" value="${sv ? (sv.name || '').replace(/"/g, '&quot;') : ''}" placeholder="Sub-variasi (cth: Pedas)" class="sv-name flex-1 min-w-0 px-2 py-1 bg-white border border-stone-300 rounded-lg text-[10px]">
-                <input type="number" value="${sv ? (sv.price || 0) : 0}" placeholder="Harga +" class="sv-price w-20 px-2 py-1 bg-white border border-stone-300 rounded-lg text-[10px]">
-                <input type="number" value="${sv ? parseStockValue(sv.stock, 25) : 25}" placeholder="Stok" class="sv-stock w-14 px-2 py-1 bg-white border border-stone-300 rounded-lg text-[10px]">
-                <button type="button" onclick="this.closest('.sub-variant-row').remove()" class="text-red-600 font-bold px-1">&times;</button>
+                <input type="text" value="${sName}" placeholder="Nama sub-variasi" class="sub-var-name flex-1 min-w-0 px-2 py-1 bg-white border border-stone-300 rounded text-[11px]">
+                <input type="number" value="${sPrice}" placeholder="Harga +" class="sub-var-price w-20 px-2 py-1 bg-white border border-stone-300 rounded text-[11px]">
+                <input type="number" value="${sStock}" placeholder="Stok" class="sub-var-stock w-14 px-2 py-1 bg-white border border-stone-300 rounded text-[11px]">
+                <button type="button" onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-700 font-bold px-1" title="Hapus sub-variasi">&times;</button>
             `;
-            container.appendChild(sRow);
+            subEd.appendChild(sRow);
         }
-
         function saveMenuFromForm() {
-            const id = document.getElementById('edit-menu-id').value.trim();
+            const id = document.getElementById('edit-menu-id').value;
             const name = document.getElementById('menu-name-input').value.trim();
-            const category = document.getElementById('menu-category-input').value || categories[0] || 'Nasi Uduk';
-            const emoji = (document.getElementById('menu-emoji-input').value || '🍽️').trim();
-            const price = Math.max(0, Number(document.getElementById('menu-price-input').value) || 0);
-            const stock = Math.max(0, Number(document.getElementById('menu-stock-input').value) || 0);
-
-            if (!name) { showToast('Nama menu wajib diisi!'); return; }
-
-            const variants = [];
-            document.querySelectorAll('#menu-variants-editor .variant-row').forEach(row => {
-                const vName = row.querySelector('.v-name')?.value.trim();
-                if (!vName) return;
-                const vPrice = Math.max(0, Number(row.querySelector('.v-price')?.value) || 0);
-                const vStock = Math.max(0, Number(row.querySelector('.v-stock')?.value) || 0);
-                const subVariants = [];
-                row.querySelectorAll('.sub-variant-row').forEach(sRow => {
-                    const svName = sRow.querySelector('.sv-name')?.value.trim();
-                    if (!svName) return;
-                    subVariants.push({
-                        name: svName,
-                        price: Math.max(0, Number(sRow.querySelector('.sv-price')?.value) || 0),
-                        stock: Math.max(0, Number(sRow.querySelector('.sv-stock')?.value) || 0)
-                    });
-                });
-                variants.push({ name: vName, price: vPrice, stock: vStock, subVariants });
-            });
-
+            const category = document.getElementById('menu-category-input').value;
+            const emoji = document.getElementById('menu-emoji-input').value.trim() || '🍚';
+            const price = Number(document.getElementById('menu-price-input').value) || 0;
+            const stock = Number(document.getElementById('menu-stock-input').value) || 0;
+            if (!name || price <= 0) { showToast('Nama menu dan harga wajib diisi!'); return; }
+            const variants = [...document.querySelectorAll('.var-edit-row')].map(r => {
+                const subVariants = [...r.querySelectorAll('.sub-var-edit-row')].map(sr => ({
+                    name: sr.querySelector('.sub-var-name').value.trim(),
+                    price: Number(sr.querySelector('.sub-var-price').value) || 0,
+                    stock: Number(sr.querySelector('.sub-var-stock').value) || 25
+                })).filter(sv => sv.name);
+                return {
+                    name: r.querySelector('.var-name').value.trim(),
+                    price: Number(r.querySelector('.var-price').value) || 0,
+                    stock: Number(r.querySelector('.var-stock').value) || 25,
+                    subVariants
+                };
+            }).filter(v => v.name);
             if (id) {
-                const idx = menuItems.findIndex(m => m.id === id);
-                if (idx >= 0) {
-                    menuItems[idx] = { id, name, category, emoji, price, stock, variants };
-                    showToast(`Menu "${name}" diperbarui`);
-                }
+                const idx = menuItems.findIndex(x => x.id === id);
+                if (idx >= 0) menuItems[idx] = { ...menuItems[idx], name, category, emoji, price, stock, variants };
             } else {
-                menuItems.push({ id: 'm-' + Date.now(), name, category, emoji, price, stock, variants });
-                showToast(`Menu "${name}" ditambahkan`);
+                menuItems.push({ id: 'm' + Date.now(), name, category, emoji, price, stock, variants });
             }
-
             saveData();
             closeMenuFormModal();
-            renderManageMenuList();
             renderMenuGrid();
+            renderManageMenuList();
+            showToast('Menu berhasil disimpan');
         }
-
         function deleteMenuItem(id) {
-            const m = menuItems.find(x => x.id === id);
-            if (!m) return;
-            showConfirm('Hapus Menu', `Yakin ingin menghapus "${m.name}"?`, () => {
-                menuItems = menuItems.filter(x => x.id !== id);
+            showConfirm('Hapus Menu', 'Yakin ingin menghapus menu ini?', () => {
+                menuItems = menuItems.filter(m => m.id !== id);
                 saveData();
-                renderManageMenuList();
                 renderMenuGrid();
-                showToast(`Menu "${m.name}" dihapus`);
+                renderManageMenuList();
+                showToast('Menu dihapus');
             });
         }
 
-        // --- 12. INTEGRASI FIREBASE FIRESTORE (REAL-TIME CLOUD SYNC) ---
+        // --- 12. QR CODE MEJA ---
+        let qrInstance = null;
+        function openQrGeneratorModal() {
+            const urlInput = document.getElementById('qr-base-url-input');
+            if (urlInput && !urlInput.value) {
+                urlInput.value = window.location.origin + window.location.pathname;
+            }
+            document.getElementById('qr-generator-modal')?.classList.remove('hidden');
+            generateTableQr();
+        }
+        function closeQrGeneratorModal() { document.getElementById('qr-generator-modal')?.classList.add('hidden'); }
+        function generateTableQr() {
+            const tableVal = (document.getElementById('qr-table-input')?.value || '01').trim();
+            const baseUrl = (document.getElementById('qr-base-url-input')?.value || window.location.href.split('?')[0]).trim();
+            const sep = baseUrl.includes('?') ? '&' : '?';
+            const finalUrl = `${baseUrl}${sep}meja=${encodeURIComponent(tableVal)}`;
+            const lbl = document.getElementById('qr-card-table-label');
+            if (lbl) lbl.textContent = `MEJA ${tableVal.toUpperCase()}`;
+            const prev = document.getElementById('qr-url-preview');
+            if (prev) prev.textContent = finalUrl;
+            const container = document.getElementById('qr-code-container');
+            if (!container || typeof QRCode === 'undefined') return;
+            container.innerHTML = '';
+            qrInstance = new QRCode(container, { text: finalUrl, width: 160, height: 160 });
+        }
+        function downloadTableQr() {
+            const container = document.getElementById('qr-code-container');
+            const canvas = container?.querySelector('canvas');
+            const img = container?.querySelector('img');
+            const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+            if (!dataUrl) return;
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = `qr-meja-${(document.getElementById('qr-table-input')?.value || '01').trim()}.png`;
+            a.click();
+        }
+
+        // --- 13. FIREBASE CLOUD SYNC ---
         const DEFAULT_FIREBASE_CONFIG = {
             apiKey: "AIzaSyDCABPS7wmesU-vzSz0TsxKPHohbhDOQZ0",
             authDomain: "pos-rumah-uduk.firebaseapp.com",
@@ -3597,188 +3472,138 @@
             appId: "1:715396584337:web:efe46660c3d350be698030",
             measurementId: "G-1P4QEYT4Y1"
         };
-
-        let fbApp = null;
         let fbDb = null;
-        let fbUnsubscribeTables = null;
-        let isFbConnected = false;
+        let fbUnsubscribe = null;
+        let isProcessingPendingPrints = false;
 
-        function setCloudStatus(connected, text) {
-            isFbConnected = connected;
+        async function checkPendingCustomerPrints() {
+            if (isProcessingPendingPrints) return;
+            if (isCustomerMode || !currentUser || isKasirHpRole(currentUser)) return;
+            const pending = activeTables.filter(t => t && t.pendingPrint === true);
+            if (pending.length === 0) return;
+
+            isProcessingPendingPrints = true;
+            try {
+                for (const tbl of pending) {
+                    tbl.pendingPrint = false;
+                    if (typeof window.cloudSaveTable === 'function') {
+                        window.cloudSaveTable(tbl);
+                    }
+                    await autoPrintKitchenAndBartender(tbl);
+                }
+                saveData();
+            } catch (err) {
+                console.warn('Error processing pending customer prints:', err);
+            } finally {
+                isProcessingPendingPrints = false;
+            }
+        }
+
+        function setCloudBadge(connected, label) {
             const badge = document.getElementById('cloud-status-badge');
             const dot = document.getElementById('cloud-status-dot');
-            const txt = document.getElementById('cloud-status-text');
-            const modalStatus = document.getElementById('fb-modal-status');
-
-            if (txt) txt.textContent = text || (connected ? 'Cloud Aktif' : 'Mode Lokal');
-            if (dot) dot.className = `w-1.5 h-1.5 rounded-full ${connected ? 'bg-emerald-400' : 'bg-amber-300'}`;
-            if (badge) {
-                badge.className = connected
-                    ? 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 hover:bg-emerald-500/30 transition cursor-pointer'
-                    : 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40 hover:bg-amber-500/30 transition cursor-pointer';
-            }
-            if (modalStatus) {
-                modalStatus.textContent = connected
-                    ? `Status: Terhubung ke Firebase (${fbApp?.options?.projectId || 'Cloud'})`
-                    : 'Status: Mode Lokal (belum terhubung ke Firebase)';
-                modalStatus.className = connected
-                    ? 'p-2.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold text-center'
-                    : 'p-2.5 rounded-xl bg-stone-100 text-stone-700 font-semibold text-center';
+            const text = document.getElementById('cloud-status-text');
+            if (!badge || !dot || !text) return;
+            text.textContent = label || (connected ? 'Cloud Aktif' : 'Mode Lokal');
+            if (connected) {
+                badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 hover:bg-emerald-500/30 transition cursor-pointer';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+            } else {
+                badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40 hover:bg-amber-500/30 transition cursor-pointer';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
             }
         }
 
-        function initFirebaseFromStorage() {
-            const raw = localStorage.getItem('pos_ru_firebase_config');
-            if (!raw) {
-                connectFirebase(DEFAULT_FIREBASE_CONFIG, false);
+        function initFirebase(cfg) {
+            if (!cfg || !cfg.apiKey || !cfg.projectId || typeof firebase === 'undefined') {
+                setCloudBadge(false, 'Mode Lokal');
                 return;
             }
             try {
-                const cfg = JSON.parse(raw);
-                connectFirebase(cfg, false);
-            } catch (err) {
-                console.error('Config Firebase tidak valid:', err);
-                connectFirebase(DEFAULT_FIREBASE_CONFIG, false);
-            }
-        }
-
-        function connectFirebase(config, showSuccessToast = true) {
-            if (typeof firebase === 'undefined') {
-                setCloudStatus(false, 'SDK Gagal');
-                showToast('SDK Firebase belum termuat. Periksa koneksi internet.');
-                return;
-            }
-            try {
-                if (fbUnsubscribeTables) {
-                    fbUnsubscribeTables();
-                    fbUnsubscribeTables = null;
-                }
-                if (firebase.apps && firebase.apps.length > 0) {
-                    fbApp = firebase.app();
-                } else {
-                    fbApp = firebase.initializeApp(config);
-                }
+                if (!firebase.apps.length) firebase.initializeApp(cfg);
                 fbDb = firebase.firestore();
-                setCloudStatus(true, 'Cloud Aktif');
-
-                // Real-time listener untuk koleksi activeTables
-                fbUnsubscribeTables = fbDb.collection('activeTables').onSnapshot(snapshot => {
+                if (fbUnsubscribe) fbUnsubscribe();
+                fbUnsubscribe = fbDb.collection('activeTables').onSnapshot(snap => {
                     const cloudTables = [];
-                    snapshot.forEach(doc => {
-                        cloudTables.push({ ...doc.data(), id: doc.id });
-                    });
+                    snap.forEach(doc => cloudTables.push({ id: doc.id, ...doc.data() }));
                     activeTables = cloudTables;
                     saveData();
                     updateTableBadge();
-                    if (!document.getElementById('view-meja')?.classList.contains('hidden')) {
-                        renderActiveTablesView();
-                    }
+                    if (!document.getElementById('view-meja')?.classList.contains('hidden')) renderActiveTablesView();
                     checkPendingCustomerPrints();
+                    setCloudBadge(true, 'Cloud Aktif');
                 }, err => {
-                    console.error('Firestore listener error:', err);
-                    setCloudStatus(false, 'Cloud Error');
-                    showToast('Koneksi Firestore terputus: ' + (err.message || err));
+                    console.warn('Firestore error:', err);
+                    setCloudBadge(false, 'Cloud Error');
                 });
-
-                if (showSuccessToast) {
-                    showToast('Berhasil terhubung ke Firebase Cloud!');
-                }
-            } catch (err) {
-                console.error('Gagal inisialisasi Firebase:', err);
-                setCloudStatus(false, 'Mode Lokal');
-                showToast('Gagal menghubungkan Firebase: ' + (err.message || err));
+                window.cloudSaveTable = (tbl) => {
+                    if (fbDb && tbl && tbl.id) fbDb.collection('activeTables').doc(String(tbl.id)).set(tbl).catch(() => {});
+                };
+                window.cloudDeleteTable = (id) => {
+                    if (fbDb && id) fbDb.collection('activeTables').doc(String(id)).delete().catch(() => {});
+                };
+                setCloudBadge(true, 'Cloud Aktif');
+            } catch (e) {
+                console.error('Firebase init error:', e);
+                setCloudBadge(false, 'Mode Lokal');
             }
         }
-
-        window.cloudSaveTable = async function(orderObj) {
-            if (!fbDb || !orderObj || !orderObj.id) return;
-            try {
-                await fbDb.collection('activeTables').doc(String(orderObj.id)).set(orderObj, { merge: true });
-            } catch (err) {
-                console.error('Gagal simpan meja ke Firebase:', err);
-            }
-        };
-
-        window.cloudDeleteTable = async function(tableId) {
-            if (!fbDb || !tableId) return;
-            try {
-                await fbDb.collection('activeTables').doc(String(tableId)).delete();
-            } catch (err) {
-                console.error('Gagal hapus meja di Firebase:', err);
-            }
-        };
 
         function openFirebaseModal() {
-            const raw = localStorage.getItem('pos_ru_firebase_config') || '';
-            const input = document.getElementById('firebase-config-input');
-            if (input) input.value = raw;
-            setCloudStatus(isFbConnected, isFbConnected ? 'Cloud Aktif' : 'Mode Lokal');
+            const saved = localStorage.getItem('pos_ru_firebase_config') || JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
+            const ta = document.getElementById('firebase-config-input');
+            if (ta) ta.value = saved;
+            const st = document.getElementById('fb-modal-status');
+            if (st) st.textContent = fbDb ? 'Status: Terhubung ke Firebase Cloud' : 'Status: Mode Lokal (belum terhubung)';
             document.getElementById('firebase-modal')?.classList.remove('hidden');
         }
-
-        function closeFirebaseModal() {
-            document.getElementById('firebase-modal')?.classList.add('hidden');
-        }
-
+        function closeFirebaseModal() { document.getElementById('firebase-modal')?.classList.add('hidden'); }
         function saveAndConnectFirebase() {
-            const raw = (document.getElementById('firebase-config-input')?.value || '').trim();
-            if (!raw) {
-                showToast('Tempelkan JSON firebaseConfig terlebih dahulu.');
-                return;
-            }
             try {
-                const cfg = JSON.parse(raw);
-                if (!cfg.apiKey || !cfg.projectId) {
-                    showToast('Config tidak lengkap (wajib ada apiKey dan projectId).');
-                    return;
-                }
-                localStorage.setItem('pos_ru_firebase_config', JSON.stringify(cfg, null, 2));
-                connectFirebase(cfg, true);
+                const cfg = JSON.parse(document.getElementById('firebase-config-input').value.trim());
+                localStorage.setItem('pos_ru_firebase_config', JSON.stringify(cfg));
+                initFirebase(cfg);
                 closeFirebaseModal();
+                showToast('Menghubungkan ke Firebase...');
             } catch (e) {
-                showToast('Format JSON tidak valid! Periksa tanda kutip dan kurung kurawal.');
+                showToast('Format JSON Firebase Config tidak valid!');
             }
         }
-
         function disconnectFirebase() {
-            if (fbUnsubscribeTables) {
-                fbUnsubscribeTables();
-                fbUnsubscribeTables = null;
-            }
+            if (fbUnsubscribe) fbUnsubscribe();
             fbDb = null;
             localStorage.removeItem('pos_ru_firebase_config');
-            setCloudStatus(false, 'Mode Lokal');
+            setCloudBadge(false, 'Mode Lokal');
             closeFirebaseModal();
-            showToast('Firebase diputuskan. Kembali ke Mode Lokal.');
+            showToast('Koneksi Firebase diputuskan');
         }
 
-        // --- INITIALIZATION ---
+        // --- 14. INIT APLIKASI ---
         window.addEventListener('DOMContentLoaded', () => {
             loadData();
-            initFirebaseFromStorage();
-            const urlParams = new URLSearchParams(window.location.search);
-            const mejaParam = urlParams.get('meja');
-            if (mejaParam) {
-                isCustomerMode = true;
-            }
             applyLogoToUI();
-            updateAuthUI();
-            setOrderType('Makan di Sini');
-            if (mejaParam) {
-                syncTableNumber(mejaParam);
+            const params = new URLSearchParams(window.location.search);
+            const qrMeja = params.get('meja');
+            if (qrMeja) {
+                isCustomerMode = true;
+                setOrderType('Makan di Sini');
+                syncTableNumber(qrMeja);
+            } else {
+                setOrderType('Makan di Sini');
             }
+            updateAuthUI();
             renderCategoryTabs();
             renderMenuGrid();
             updateCartUI();
             updateTableBadge();
             updatePrinterStatusUI();
-            if (!isCustomerMode) {
-                setInterval(checkPendingCustomerPrints, 1500);
-                setInterval(checkDailyLoginSession, 30000);
-                document.addEventListener('visibilitychange', () => {
-                    if (!document.hidden) checkDailyLoginSession();
-                });
-            }
+            let fbCfg = DEFAULT_FIREBASE_CONFIG;
+            try {
+                const savedFb = localStorage.getItem('pos_ru_firebase_config');
+                if (savedFb) fbCfg = JSON.parse(savedFb);
+            } catch (e) {}
+            initFirebase(fbCfg);
+            setInterval(checkDailyLoginSession, 60000);
         });
     </script>
 </body>
