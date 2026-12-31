@@ -2536,10 +2536,15 @@
             closePaymentModal();
             clearCart();
             showReceiptModal(trx);
-            // Langsung cetak otomatis ke printer Bluetooth jika terhubung (baik Bungkus maupun Meja)
-            if (printers.receipt && printers.receipt.device) {
-                sendDirectBluetooth(buildPlainReceiptText(trx), 'receipt');
-            }
+            // Langsung cetak otomatis ke printer Bluetooth jika terhubung (Struk + Kitchen/Bartender untuk Bungkus/bayar langsung)
+            (async () => {
+                if (printers.receipt && printers.receipt.device) {
+                    await sendDirectBluetooth(buildPlainReceiptText(trx), 'receipt');
+                }
+                if (!prevTable) {
+                    await autoPrintKitchenAndBartender(trx);
+                }
+            })();
         }
 
         function showReceiptModal(trx) {
