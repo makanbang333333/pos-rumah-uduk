@@ -82,6 +82,96 @@
                             <span id="cloud-status-text">Mode Lokal</span>
                         </button>
                     </div>
+                </div>
+            </div>
+
+            <!-- NAVIGATION -->
+            <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full py-0.5">
+                <button onclick="switchTab('kasir')" id="nav-kasir" class="nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 bg-white text-red-800 shadow-sm flex items-center gap-1.5 relative whitespace-nowrap">
+                    <span>🛒</span><span>Kasir</span>
+                </button>
+                <button onclick="switchTab('meja')" id="nav-meja" class="nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
+                    <span>🪑</span><span>Meja</span>
+                    <span id="nav-meja-badge" class="hidden absolute -top-1 -right-1 bg-yellow-400 text-red-950 font-extrabold text-[10px] min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center shadow">0</span>
+                </button>
+                <button onclick="switchTab('riwayat')" id="nav-riwayat" class="nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
+                    <span>🧾</span><span>Riwayat</span>
+                </button>
+                <button onclick="switchTab('menu')" id="nav-menu" class="nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
+                    <span>📋</span><span>Menu</span>
+                </button>
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn hidden px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
+                    <span>📊</span><span>Dashboard</span>
+                </button>
+                <button onclick="switchTab('akun')" id="nav-akun" class="nav-btn hidden px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
+                    <span>👥</span><span>Akun</span>
+                </button>
+            </nav>
+
+            <!-- RIGHT ACTIONS -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="openPrinterModal()" class="px-2.5 py-1.5 rounded-lg bg-red-900/70 hover:bg-red-900 border border-red-700 text-xs font-semibold flex items-center gap-1.5 transition" title="Cek & Status Printer">
+                    <span id="header-printer-dot" class="w-2 h-2 rounded-full bg-red-400"></span>
+                    <span class="hidden sm:inline">Printer</span>
+                </button>
+                <div class="flex items-center gap-1.5 bg-red-900/50 border border-red-700/70 rounded-lg px-2 py-1">
+                    <span id="header-user-name" class="text-[11px] font-bold text-yellow-200 max-w-[90px] truncate"></span>
+                    <button type="button" onclick="handleLogout()" class="text-[10px] font-bold bg-white/15 hover:bg-white/25 px-2 py-0.5 rounded text-white transition" title="Keluar / Kunci Kasir">Keluar</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 pb-24 lg:pb-6">
+
+        <!-- ================= VIEW: KASIR ================= -->
+        <section id="view-kasir" class="flex flex-col lg:flex-row gap-4">
+            <!-- LEFT: SEARCH, CATEGORIES & MENU GRID -->
+            <div class="flex-1 min-w-0 space-y-3">
+                <div class="bg-white p-3 rounded-2xl shadow-sm border border-stone-200 space-y-2.5">
+                    <div class="relative">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-xs">🔍</span>
+                        <input type="text" id="search-input" oninput="renderMenuGrid()" placeholder="Cari menu Rumah Uduk..." class="w-full pl-8 pr-3 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-700">
+                    </div>
+                    <div id="category-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+                </div>
+                <div id="menu-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3"></div>
+            </div>
+
+            <!-- RIGHT: DESKTOP CART SIDEBAR -->
+            <aside class="hidden lg:flex w-80 xl:w-96 shrink-0 bg-white rounded-2xl shadow-sm border border-stone-200 flex-col max-h-[calc(100vh-110px)] sticky top-20 overflow-hidden">
+                <div class="p-3.5 border-b border-stone-100 flex items-center justify-between bg-stone-50">
+                    <div>
+                        <h3 class="font-bold text-stone-800 text-sm">Keranjang Pesanan</h3>
+                        <p id="desktop-editing-table-label" class="hidden text-[11px] font-semibold text-amber-700"></p>
+                    </div>
+                    <button onclick="clearCart()" class="text-xs font-semibold text-red-600 hover:underline">Kosongkan</button>
+                </div>
+                <div class="p-3 border-b border-stone-100 space-y-2">
+                    <div class="grid grid-cols-2 gap-1.5 bg-stone-100 p-1 rounded-xl">
+                        <button onclick="setOrderType('Makan di Sini')" class="order-type-btn py-1.5 text-xs font-bold rounded-lg transition" data-type="Makan di Sini">🍽️ Makan di Sini</button>
+                        <button onclick="setOrderType('Bungkus')" class="order-type-btn py-1.5 text-xs font-bold rounded-lg transition" data-type="Bungkus">🛍️ Bungkus</button>
+                    </div>
+                    <div id="desktop-table-wrap" class="flex items-center gap-2">
+                        <label class="text-xs font-semibold text-stone-600 whitespace-nowrap">No. Meja <span class="text-red-500">*</span></label>
+                        <input type="text" id="desktop-table-input" oninput="syncTableNumber(this.value)" placeholder="Contoh: 01, A2" class="flex-1 px-3 py-1.5 text-xs font-bold bg-amber-50 border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                </div>
+                <div id="desktop-cart-items" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+                <div class="p-3.5 border-t border-stone-200 bg-stone-50 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-stone-500">Total Tagihan</span>
+                        <span id="desktop-cart-total" class="text-lg font-extrabold text-amber-800">Rp 0</span>
+                    </div>
+                    <div id="desktop-cart-actions" class="grid grid-cols-2 gap-2">
+                        <button onclick="saveToTable()" id="desktop-save-table-btn" class="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-sm transition">
+                            💾 Simpan Meja
+                        </button>
+                        <button onclick="openPaymentModal()" id="desktop-pay-btn" class="py-2.5 px-3 bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs rounded-xl shadow-sm transition">
+                            💳 Bayar Sekarang
+                        </button>
+                    </div>
                     <button onclick="submitCustomerOrder()" id="desktop-customer-order-btn" class="hidden w-full py-3 bg-red-800 hover:bg-red-900 text-white font-bold text-xs rounded-xl shadow-sm transition">
                         🛒 Kirim Pesanan ke Dapur
                     </button>
@@ -1972,54 +2062,6 @@
         function closeMobileCart() { document.getElementById('mobile-cart-modal').classList.add('hidden'); }
 
         // --- 7. MEJA AKTIF (OPEN BILL) ---
-        function adjustStockForItems(items, multiplier = -1) {
-            if (!Array.isArray(items) || items.length === 0) return;
-            items.forEach(ci => {
-                const m = menuItems.find(x => x.id === ci.id);
-                if (!m) return;
-                const qtyDelta = (Number(ci.qty) || 0) * multiplier;
-                if (qtyDelta === 0) return;
-                m.stock = Math.max(0, (Number(m.stock) || 0) + qtyDelta);
-
-                if (Array.isArray(m.variants) && m.variants.length > 0) {
-                    if (Array.isArray(ci.variantRefs) && ci.variantRefs.length > 0) {
-                        ci.variantRefs.forEach(ref => {
-                            const v = m.variants[Number(ref.parentIdx)];
-                            if (!v) return;
-                            if (v.stock !== undefined && v.stock !== null && v.stock !== '') {
-                                v.stock = Math.max(0, (Number(v.stock) || 0) + qtyDelta);
-                            }
-                            if (ref.subIdx !== null && ref.subIdx !== undefined && Array.isArray(v.subVariants)) {
-                                const sv = v.subVariants[Number(ref.subIdx)];
-                                if (sv && sv.stock !== undefined && sv.stock !== null && sv.stock !== '') {
-                                    sv.stock = Math.max(0, (Number(sv.stock) || 0) + qtyDelta);
-                                }
-                            }
-                        });
-                    } else if (ci.variantText) {
-                        const selectedTokens = ci.variantText
-                            .split(',')
-                            .map(s => s.replace(/^\*\s*/, '').trim().toLowerCase())
-                            .filter(Boolean);
-                        m.variants.forEach(v => {
-                            const vName = (v.name || '').trim().toLowerCase();
-                            if (vName && selectedTokens.includes(vName) && v.stock !== undefined && v.stock !== null && v.stock !== '') {
-                                v.stock = Math.max(0, (Number(v.stock) || 0) + qtyDelta);
-                            }
-                            if (Array.isArray(v.subVariants)) {
-                                v.subVariants.forEach(sv => {
-                                    const svName = (sv.name || '').trim().toLowerCase();
-                                    if (svName && selectedTokens.includes(svName) && sv.stock !== undefined && sv.stock !== null && sv.stock !== '') {
-                                        sv.stock = Math.max(0, (Number(sv.stock) || 0) + qtyDelta);
-                                    }
-                                });
-                            }
-                        });
-                    }
-                }
-            });
-        }
-
         function refreshMenuStockViews() {
             renderMenuGrid();
             if (!document.getElementById('view-menu')?.classList.contains('hidden')) {
@@ -3347,7 +3389,215 @@
             printTicket(t, target);
         }
 
+        // --- 11B. KELOLA KATEGORI & MENU ---
+        function renderManageCategories() {
+            const el = document.getElementById('manage-categories-list');
+            if (!el) return;
+            if (categories.length === 0) {
+                el.innerHTML = `<span class="text-xs text-stone-400">Belum ada kategori.</span>`;
+                return;
+            }
+            el.innerHTML = categories.map(cat => `
+                <div class="inline-flex items-center gap-1.5 bg-stone-100 border border-stone-200 px-3 py-1.5 rounded-full text-xs font-bold text-stone-700">
+                    <span>${cat}</span>
+                    <button type="button" onclick="deleteCategory('${cat.replace(/'/g, "\\'")}')" class="text-red-600 hover:text-red-800 font-extrabold leading-none" title="Hapus kategori">&times;</button>
+                </div>
+            `).join('');
+        }
+
+        function addCategory() {
+            const input = document.getElementById('new-category-input');
+            const name = (input?.value || '').trim();
+            if (!name) { showToast('Nama kategori tidak boleh kosong'); return; }
+            if (categories.some(c => c.toLowerCase() === name.toLowerCase())) {
+                showToast('Kategori sudah ada!');
+                return;
+            }
+            categories.push(name);
+            if (input) input.value = '';
+            saveData();
+            renderManageCategories();
+            renderCategoryTabs();
+            showToast(`Kategori "${name}" ditambahkan`);
+        }
+
+        function deleteCategory(name) {
+            showConfirm('Hapus Kategori', `Hapus kategori "${name}"? Menu di dalamnya tetap tersimpan.`, () => {
+                categories = categories.filter(c => c !== name);
+                if (activeCategory === name) activeCategory = 'Semua';
+                saveData();
+                renderManageCategories();
+                renderCategoryTabs();
+                renderMenuGrid();
+                showToast(`Kategori "${name}" dihapus`);
+            });
+        }
+
+        function renderManageMenuList() {
+            const el = document.getElementById('manage-menu-list');
+            if (!el) return;
+            if (menuItems.length === 0) {
+                el.innerHTML = `<div class="col-span-full text-center py-8 text-stone-400 text-xs">Belum ada menu. Klik "+ Tambah Menu" untuk menambahkan.</div>`;
+                return;
+            }
+            el.innerHTML = menuItems.map(m => `
+                <div class="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 flex flex-col justify-between gap-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-bold text-sm text-stone-800 truncate">${m.emoji || '🍽️'} ${m.name}</p>
+                            <p class="text-[11px] text-stone-500">${m.category}${m.variants && m.variants.length ? ` · ${m.variants.length} variasi` : ''}</p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${m.stock <= 5 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">Stok: ${m.stock}</span>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-stone-200/70">
+                        <span class="font-extrabold text-sm text-red-800">${formatRp(m.price)}</span>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="openMenuFormModal('${m.id}')" class="px-2.5 py-1 bg-white border border-stone-300 hover:bg-stone-100 text-stone-700 font-bold text-[11px] rounded-lg">Edit</button>
+                            <button type="button" onclick="deleteMenuItem('${m.id}')" class="px-2.5 py-1 bg-red-50 border border-red-200 hover:bg-red-100 text-red-600 font-bold text-[11px] rounded-lg">Hapus</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openMenuFormModal(id = null) {
+            const catSelect = document.getElementById('menu-category-input');
+            if (catSelect) {
+                catSelect.innerHTML = categories.map(c => `<option value="${c}">${c}</option>`).join('');
+            }
+            const editor = document.getElementById('menu-variants-editor');
+            if (editor) editor.innerHTML = '';
+
+            if (id) {
+                const m = menuItems.find(x => x.id === id);
+                if (!m) return;
+                document.getElementById('menu-form-title').textContent = 'Edit Menu';
+                document.getElementById('edit-menu-id').value = m.id;
+                document.getElementById('menu-name-input').value = m.name;
+                if (catSelect) catSelect.value = m.category;
+                document.getElementById('menu-emoji-input').value = m.emoji || '🍽️';
+                document.getElementById('menu-price-input').value = m.price;
+                document.getElementById('menu-stock-input').value = m.stock;
+                (m.variants || []).forEach(v => addMenuVariantRow(v));
+            } else {
+                document.getElementById('menu-form-title').textContent = 'Tambah Menu';
+                document.getElementById('edit-menu-id').value = '';
+                document.getElementById('menu-name-input').value = '';
+                document.getElementById('menu-emoji-input').value = '🍚';
+                document.getElementById('menu-price-input').value = '';
+                document.getElementById('menu-stock-input').value = 25;
+            }
+            document.getElementById('menu-form-modal').classList.remove('hidden');
+        }
+
+        function closeMenuFormModal() {
+            document.getElementById('menu-form-modal').classList.add('hidden');
+        }
+
+        function addMenuVariantRow(v = null) {
+            const editor = document.getElementById('menu-variants-editor');
+            if (!editor) return;
+            const row = document.createElement('div');
+            row.className = 'variant-row bg-stone-50 border border-stone-200 rounded-xl p-2.5 space-y-2';
+            row.innerHTML = `
+                <div class="flex items-center gap-1.5">
+                    <input type="text" value="${v ? (v.name || '').replace(/"/g, '&quot;') : ''}" placeholder="Nama variasi (cth: Level Pedas)" class="v-name flex-1 min-w-0 px-2 py-1.5 bg-white border border-stone-300 rounded-lg text-[11px]">
+                    <input type="number" value="${v ? (v.price || 0) : 0}" placeholder="Harga +" class="v-price w-20 px-2 py-1.5 bg-white border border-stone-300 rounded-lg text-[11px]">
+                    <input type="number" value="${v ? parseStockValue(v.stock, 25) : 25}" placeholder="Stok" class="v-stock w-14 px-2 py-1.5 bg-white border border-stone-300 rounded-lg text-[11px]">
+                    <button type="button" onclick="this.closest('.variant-row').remove()" class="text-red-600 font-bold px-1">&times;</button>
+                </div>
+                <div class="sub-variants-wrap pl-3 border-l-2 border-red-200 space-y-1"></div>
+                <button type="button" onclick="addSubVariantRow(this.previousElementSibling)" class="text-[10px] font-bold text-red-800 hover:underline">+ Sub-variasi</button>
+            `;
+            editor.appendChild(row);
+            const subWrap = row.querySelector('.sub-variants-wrap');
+            if (v && Array.isArray(v.subVariants)) {
+                v.subVariants.forEach(sv => addSubVariantRow(subWrap, sv));
+            }
+        }
+
+        function addSubVariantRow(container, sv = null) {
+            if (!container) return;
+            const sRow = document.createElement('div');
+            sRow.className = 'sub-variant-row flex items-center gap-1.5';
+            sRow.innerHTML = `
+                <input type="text" value="${sv ? (sv.name || '').replace(/"/g, '&quot;') : ''}" placeholder="Sub-variasi (cth: Pedas)" class="sv-name flex-1 min-w-0 px-2 py-1 bg-white border border-stone-300 rounded-lg text-[10px]">
+                <input type="number" value="${sv ? (sv.price || 0) : 0}" placeholder="Harga +" class="sv-price w-20 px-2 py-1 bg-white border border-stone-300 rounded-lg text-[10px]">
+                <input type="number" value="${sv ? parseStockValue(sv.stock, 25) : 25}" placeholder="Stok" class="sv-stock w-14 px-2 py-1 bg-white border border-stone-300 rounded-lg text-[10px]">
+                <button type="button" onclick="this.closest('.sub-variant-row').remove()" class="text-red-600 font-bold px-1">&times;</button>
+            `;
+            container.appendChild(sRow);
+        }
+
+        function saveMenuFromForm() {
+            const id = document.getElementById('edit-menu-id').value.trim();
+            const name = document.getElementById('menu-name-input').value.trim();
+            const category = document.getElementById('menu-category-input').value || categories[0] || 'Nasi Uduk';
+            const emoji = (document.getElementById('menu-emoji-input').value || '🍽️').trim();
+            const price = Math.max(0, Number(document.getElementById('menu-price-input').value) || 0);
+            const stock = Math.max(0, Number(document.getElementById('menu-stock-input').value) || 0);
+
+            if (!name) { showToast('Nama menu wajib diisi!'); return; }
+
+            const variants = [];
+            document.querySelectorAll('#menu-variants-editor .variant-row').forEach(row => {
+                const vName = row.querySelector('.v-name')?.value.trim();
+                if (!vName) return;
+                const vPrice = Math.max(0, Number(row.querySelector('.v-price')?.value) || 0);
+                const vStock = Math.max(0, Number(row.querySelector('.v-stock')?.value) || 0);
+                const subVariants = [];
+                row.querySelectorAll('.sub-variant-row').forEach(sRow => {
+                    const svName = sRow.querySelector('.sv-name')?.value.trim();
+                    if (!svName) return;
+                    subVariants.push({
+                        name: svName,
+                        price: Math.max(0, Number(sRow.querySelector('.sv-price')?.value) || 0),
+                        stock: Math.max(0, Number(sRow.querySelector('.sv-stock')?.value) || 0)
+                    });
+                });
+                variants.push({ name: vName, price: vPrice, stock: vStock, subVariants });
+            });
+
+            if (id) {
+                const idx = menuItems.findIndex(m => m.id === id);
+                if (idx >= 0) {
+                    menuItems[idx] = { id, name, category, emoji, price, stock, variants };
+                    showToast(`Menu "${name}" diperbarui`);
+                }
+            } else {
+                menuItems.push({ id: 'm-' + Date.now(), name, category, emoji, price, stock, variants });
+                showToast(`Menu "${name}" ditambahkan`);
+            }
+
+            saveData();
+            closeMenuFormModal();
+            renderManageMenuList();
+            renderMenuGrid();
+        }
+
+        function deleteMenuItem(id) {
+            const m = menuItems.find(x => x.id === id);
+            if (!m) return;
+            showConfirm('Hapus Menu', `Yakin ingin menghapus "${m.name}"?`, () => {
+                menuItems = menuItems.filter(x => x.id !== id);
+                saveData();
+                renderManageMenuList();
+                renderMenuGrid();
+                showToast(`Menu "${m.name}" dihapus`);
+            });
+        }
+
         // --- 12. INTEGRASI FIREBASE FIRESTORE (REAL-TIME CLOUD SYNC) ---
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyDCABPS7wmesU-vzSz0TsxKPHohbhDOQZ0",
+            authDomain: "pos-rumah-uduk.firebaseapp.com",
+            projectId: "pos-rumah-uduk",
+            storageBucket: "pos-rumah-uduk.firebasestorage.app",
+            messagingSenderId: "715396584337",
+            appId: "1:715396584337:web:efe46660c3d350be698030",
+            measurementId: "G-1P4QEYT4Y1"
+        };
+
         let fbApp = null;
         let fbDb = null;
         let fbUnsubscribeTables = null;
@@ -3380,7 +3630,7 @@
         function initFirebaseFromStorage() {
             const raw = localStorage.getItem('pos_ru_firebase_config');
             if (!raw) {
-                setCloudStatus(false, 'Mode Lokal');
+                connectFirebase(DEFAULT_FIREBASE_CONFIG, false);
                 return;
             }
             try {
@@ -3388,7 +3638,7 @@
                 connectFirebase(cfg, false);
             } catch (err) {
                 console.error('Config Firebase tidak valid:', err);
-                setCloudStatus(false, 'Mode Lokal');
+                connectFirebase(DEFAULT_FIREBASE_CONFIG, false);
             }
         }
 
