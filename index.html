@@ -2525,7 +2525,6 @@
                 activeTables = activeTables.filter(t => t.id !== editingTableId);
                 if (typeof window.cloudDeleteTable === 'function') window.cloudDeleteTable(editingTableId);
             }
-            const isPayingSavedTable = !!editingTableId;
             transactions.unshift(trx);
             lastTransaction = trx;
             saveData();
@@ -2537,10 +2536,9 @@
             closePaymentModal();
             clearCart();
             showReceiptModal(trx);
-            if (isPayingSavedTable) {
-                if (printers.receipt.device) {
-                    sendDirectBluetooth(buildPlainReceiptText(trx), 'receipt');
-                }
+            // Langsung cetak otomatis ke printer Bluetooth jika terhubung (baik Bungkus maupun Meja)
+            if (printers.receipt && printers.receipt.device) {
+                sendDirectBluetooth(buildPlainReceiptText(trx), 'receipt');
             }
         }
 
@@ -2827,6 +2825,32 @@
             }
             if (!printers[target].device) { openPrinterModal(); return; }
             sendDirectBluetooth(txt, target);
+        }
+
+        async function printAllDocuments(trx) {
+            if (!trx) return;
+            const rText = buildPlainReceiptText(trx);
+            const kText = buildPlainTicketText(trx, 'kitchen');
+            const bText = buildPlainTicketText(trx, 'bartender');
+            const hasReceiptBt = printers.receipt && printers.receipt.device;
+            const hasKitchenBt = kText && printers.kitchen && printers.kitchen.device;
+            const hasBarBt = bText && printers.bartender && printers.bartender.device;
+
+            if (hasReceiptBt || hasKitchenBt || hasBarBt) {
+                if (hasReceiptBt) await sendDirectBluetooth(rText, 'receipt');
+                if (hasKitchenBt) await sendDirectBluetooth(kText, 'kitchen');
+                else if (kText && hasReceiptBt) await sendDirectBluetooth(kText, 'receipt');
+                if (hasBarBt) await sendDirectBluetooth(bText, 'bartender');
+                else if (bText && hasReceiptBt) await sendDirectBluetooth(bText, 'receipt');
+                return;
+            }
+
+            const sections = [buildReceiptHTML(trx)];
+            const kHtml = buildTicketHTML(trx, 'kitchen');
+            const bHtml = buildTicketHTML(trx, 'bartender');
+            if (kHtml) sections.push(kHtml);
+            if (bHtml) sections.push(bHtml);
+            triggerPrint(sections.join('<div class="page-break"></div>'), `Struk ${trx.id}`);
         }
 
         function printTicket(order, target) {
