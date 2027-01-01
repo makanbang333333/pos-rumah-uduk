@@ -199,7 +199,7 @@
             <div id="active-tables-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
         </section>
 
-        <!-- ================= VIEW: RIWAYAT ================= -->
+        <!-- ================= VIEW: RIWAYAT (SUDAH DIPERBAIKI - TANPA DUPLIKASI) ================= -->
         <section id="view-riwayat" class="hidden space-y-4">
             <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200 flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -210,28 +210,14 @@
                     <button onclick="printTodayReport()" class="px-3.5 py-2 bg-stone-800 hover:bg-stone-900 text-white font-bold text-sm rounded-xl transition">Cetak Laporan Hari Ini</button>
                 </div>
             </div>
-            <div id="active-tables-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-        </section>
-
-        <!-- ================= VIEW: RIWAYAT ================= -->
-        <section id="view-riwayat" class="hidden space-y-4">
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h2 class="font-extrabold text-base text-stone-800">Riwayat Transaksi</h2>
-                    <p id="history-summary-text" class="text-xs text-stone-500">Hari ini: 0 transaksi · Total Rp 0</p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button onclick="printTodayReport()" class="px-3.5 py-2 bg-stone-800 hover:bg-stone-900 text-white font-bold text-xs rounded-xl transition">🖨️ Cetak Laporan Hari Ini</button>
-                </div>
-            </div>
             <div id="history-list" class="space-y-2.5"></div>
 
             <!-- LOG VOID (KHUSUS OWNER) -->
             <div id="void-log-section" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-red-200 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h3 class="font-extrabold text-sm text-red-800">Log Void (Khusus Owner)</h3>
-                        <p id="void-summary-text" class="text-[11px] text-stone-500">Hari ini: 0 void · Total Rp 0</p>
+                        <h3 class="font-extrabold text-base text-red-800">Log Void (Khusus Owner)</h3>
+                        <p id="void-summary-text" class="text-xs text-stone-500">Hari ini: 0 void · Total Rp 0</p>
                     </div>
                 </div>
                 <div id="void-log-list" class="space-y-2"></div>
@@ -516,12 +502,12 @@
             <div id="receipt-preview" class="p-4 overflow-y-auto font-mono text-xs bg-stone-50 flex-1"></div>
             <div class="p-3 border-t border-stone-100 space-y-2 bg-white">
                 <button onclick="printAllDocuments(lastTransaction)" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm transition">
-                    ⚡ Cetak Semua (Struk + Kitchen + Bar)
+                    Cetak Semua (Struk + Kitchen + Bar)
                 </button>
                 <div class="grid grid-cols-3 gap-1.5">
-                    <button onclick="printDirectBluetoothReceipt()" class="py-2 bg-blue-700 hover:bg-blue-800 text-white font-bold text-[11px] rounded-xl">📶 Struk</button>
-                    <button onclick="printDirectBluetoothTicket(lastTransaction, 'kitchen')" class="py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] rounded-xl">📶 Kitchen</button>
-                    <button onclick="printDirectBluetoothTicket(lastTransaction, 'bartender')" class="py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] rounded-xl">📶 Bartender</button>
+                    <button onclick="printDirectBluetoothReceipt()" class="py-2 bg-blue-700 hover:bg-blue-800 text-white font-bold text-[11px] rounded-xl">Struk</button>
+                    <button onclick="printDirectBluetoothTicket(lastTransaction, 'kitchen')" class="py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] rounded-xl">Kitchen</button>
+                    <button onclick="printDirectBluetoothTicket(lastTransaction, 'bartender')" class="py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] rounded-xl">Bartender</button>
                 </div>
                 <button onclick="closeReceiptModal()" class="w-full py-2 bg-stone-100 text-stone-700 font-bold text-xs rounded-xl">Selesai</button>
             </div>
@@ -703,7 +689,7 @@
                 <div class="space-y-2 pt-2 border-t border-stone-100">
                     <p class="font-bold text-stone-700">3. Uji Coba Cetak (Test Print)</p>
                     <button onclick="testPrintReceipt()" class="w-full py-2.5 bg-amber-700 hover:bg-amber-800 text-white font-bold rounded-xl transition">
-                        🖨️ Tes Cetak Struk
+                        Tes Cetak Struk
                     </button>
                 </div>
                 <div class="space-y-2.5 pt-2 border-t border-stone-100">
@@ -895,8 +881,8 @@
                 </div>
             </div>
             <div class="p-3.5 border-t border-stone-100 bg-stone-50 grid grid-cols-2 gap-2">
-                <button type="button" onclick="downloadTableQr()" class="py-2.5 bg-stone-800 hover:bg-stone-900 text-white font-bold text-xs rounded-xl">⬇️ Download PNG</button>
-                <button type="button" onclick="printTableQrCard()" class="py-2.5 bg-red-800 hover:bg-red-900 text-white font-bold text-xs rounded-xl">🖨️ Cetak Kartu</button>
+                <button type="button" onclick="downloadTableQr()" class="py-2.5 bg-stone-800 hover:bg-stone-900 text-white font-bold text-xs rounded-xl">Download PNG</button>
+                <button type="button" onclick="printTableQrCard()" class="py-2.5 bg-red-800 hover:bg-red-900 text-white font-bold text-xs rounded-xl">Cetak Kartu</button>
             </div>
         </div>
     </div>
@@ -935,7 +921,7 @@
                 <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[10px] text-amber-900 space-y-1">
                     <p class="font-bold">Catatan Firestore:</p>
                     <p>• Aktifkan <b>Cloud Firestore</b> di Firebase Console Anda.</p>
-                    <p>• Koleksi yang digunakan otomatis: <code>activeTables</code>.</p>
+                    <p>• Koleksi yang digunakan otomatis: <code>activeTables</code>, <code>transactions</code>, <code>voidLogs</code>, dan <code>appData/users</code>.</p>
                 </div>
             </div>
             <div class="p-3.5 border-t border-stone-100 bg-stone-50 flex items-center justify-between gap-2">
@@ -1101,7 +1087,7 @@
         let lastTransaction = null;
         let confirmCallback = null;
         let isCustomerMode = false;
-        let splitBillContext = null; // { tableId, items: [{ ...item, maxQty, splitQty }] }
+        let splitBillContext = null;
 
         function formatRp(num) {
             return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID');
@@ -1144,7 +1130,6 @@
                 const qty = Number(ci.qty) || 0;
                 if (qty <= 0) return;
 
-                // Kurangi/tambah stok menu utama (dan semua menu lain dengan Grup Stok Bersama yang sama)
                 const groupKey = (m.stockGroup || '').trim().toLowerCase();
                 if (groupKey) {
                     menuItems.forEach(targetMenu => {
@@ -1160,7 +1145,6 @@
                 const touchedParents = new Set();
                 const touchedSubs = new Set();
 
-                // 1) Berdasarkan variantRefs (pilihan pasti dari modal variasi)
                 if (Array.isArray(ci.variantRefs) && ci.variantRefs.length > 0) {
                     ci.variantRefs.forEach(ref => {
                         const pIdx = Number(ref.parentIdx);
@@ -1212,7 +1196,6 @@
                         }
                     });
                 } else if (ci.variantText) {
-                    // 2) Fallback pencocokan teks untuk data lama tanpa variantRefs
                     const rawText = ci.variantText.toLowerCase();
                     const tokens = rawText.split(',').map(s => s.replace(/^\*\s*/, '').trim()).filter(Boolean);
                     m.variants.forEach((v, pIdx) => {
@@ -1319,7 +1302,7 @@
         }
 
         function recordVoidLog({ tableNumber: tbl = '', type = 'Void', description = '', qty = 1, amount = 0 }) {
-            voidLogs.unshift({
+            const logEntry = {
                 id: 'VOID-' + Date.now().toString().slice(-6),
                 date: new Date().toISOString(),
                 tableNumber: tbl,
@@ -1329,16 +1312,20 @@
                 amount,
                 user: getServedByName(),
                 role: (currentUser && currentUser.role) || 'Kasir'
-            });
+            };
+            voidLogs.unshift(logEntry);
             saveData();
+            if (typeof window.cloudSaveVoidLog === 'function') {
+                window.cloudSaveVoidLog(logEntry);
+            }
         }
 
         function handleLogin(event) {
-            event.preventDefault();
-            const uname = (document.getElementById('login-username')?.value || '').trim().toLowerCase();
-            const pwd = (document.getElementById('login-password')?.value || '').trim();
+            if (event) event.preventDefault();
+            const username = (document.getElementById('login-username')?.value || '').trim().toLowerCase();
+            const password = (document.getElementById('login-password')?.value || '').trim();
             const errEl = document.getElementById('login-error');
-            const found = users.find(u => u.username.toLowerCase() === uname && String(u.password) === pwd);
+            const found = users.find(u => (u.username || '').toLowerCase() === username && String(u.password) === password);
             if (!found) {
                 if (errEl) {
                     errEl.textContent = 'Username atau Password/PIN salah!';
@@ -1347,11 +1334,18 @@
                 return;
             }
             if (errEl) errEl.classList.add('hidden');
-            currentUser = { ...found, date: new Date().toDateString() };
+            currentUser = {
+                username: found.username,
+                name: found.name,
+                role: found.role || 'Kasir',
+                date: new Date().toDateString()
+            };
             try { localStorage.setItem('pos_ru_session', JSON.stringify(currentUser)); } catch (e) {}
-            document.getElementById('login-password').value = '';
+            const pwInput = document.getElementById('login-password');
+            if (pwInput) pwInput.value = '';
             updateAuthUI();
-            if (isKasirHpRole(currentUser)) switchTab('kasir');
+            switchTab('kasir');
+            checkPendingCustomerPrints();
             showToast(`Selamat datang, ${currentUser.name}!`);
         }
 
@@ -1359,13 +1353,16 @@
             currentUser = null;
             try { localStorage.removeItem('pos_ru_session'); } catch (e) {}
             updateAuthUI();
+            showToast('Berhasil keluar dari sesi kasir');
         }
 
         function checkDailyLoginSession() {
-            if (!currentUser || isCustomerMode) return;
+            if (isCustomerMode || !currentUser) return;
             if (currentUser.date !== new Date().toDateString()) {
-                handleLogout();
-                showToast('Sesi harian berakhir, silakan login kembali.');
+                currentUser = null;
+                try { localStorage.removeItem('pos_ru_session'); } catch (e) {}
+                updateAuthUI();
+                showToast('Sesi harian telah berakhir. Silakan login kembali.');
             }
         }
 
@@ -1574,7 +1571,6 @@
             document.getElementById('dash-avg-hour').textContent = avgHour.toLocaleString('id-ID');
             document.getElementById('dash-order-count').textContent = orderCount.toLocaleString('id-ID');
 
-            // Sidebar hari ini
             const todayStr = now.toDateString();
             const todayTrx = transactions.filter(t => new Date(t.date).toDateString() === todayStr);
             const todaySales = todayTrx.reduce((s, t) => s + (Number(t.total) || 0), 0);
@@ -1585,7 +1581,6 @@
             document.getElementById('dash-today-orders').textContent = todayTrx.length.toLocaleString('id-ID');
             document.getElementById('dash-today-void').textContent = `${todayVoids.length} void · ${formatRp(todayVoidAmt)}`;
 
-            // Rankings
             const itemMap = {};
             const catMap = {};
             const hourly = new Array(24).fill(0);
@@ -1672,7 +1667,6 @@
                 ctx.fillText(val >= 1000 ? Math.round(val / 1000) + 'rb' : String(val), padL - 6, y + 3);
             }
 
-            // X labels every 2 hours
             ctx.textAlign = 'center';
             for (let h = 0; h < 24; h += 2) {
                 const x = padL + (chartW / 23) * h;
@@ -1680,7 +1674,6 @@
                 ctx.fillText(`${String(h).padStart(2, '0')}:00`, x, height - 8);
             }
 
-            // Area fill & line
             const points = hourly.map((val, h) => ({
                 x: padL + (chartW / 23) * h,
                 y: padT + chartH - (val / maxVal) * chartH
@@ -2102,7 +2095,6 @@
             const isRemoteKasir = isKasirHpRole(currentUser);
             const existingIdx = editingTableId ? activeTables.findIndex(t => t.id === editingTableId) : -1;
 
-            // Hitung item tambahan saja (selisih qty dibanding pesanan meja sebelumnya)
             const prevItems = existingIdx >= 0 ? (activeTables[existingIdx].items || []) : [];
             const addedItems = [];
             cart.forEach(curr => {
@@ -2372,20 +2364,13 @@
             const pL = len & 0xff;
             const pH = (len >> 8) & 0xff;
             const cmds = [
-                // Center align
                 0x1B, 0x61, 0x01,
-                // Select model 2
                 0x1D, 0x28, 0x6B, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00,
-                // Set module size (6 dots, cocok untuk 58mm/80mm)
                 0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x43, 0x06,
-                // Error correction level M
                 0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x45, 0x31,
-                // Store data
                 0x1D, 0x28, 0x6B, pL, pH, 0x31, 0x50, 0x30,
                 ...dataBytes,
-                // Print QR Code
                 0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x51, 0x30,
-                // Reset align left
                 0x1B, 0x61, 0x00
             ];
             return new Uint8Array(cmds);
@@ -2662,7 +2647,6 @@
             clearCart();
             showReceiptModal(trx);
 
-            // Auto-cetak struk & tiket secara berurutan agar tidak tabrakan di Bluetooth
             let printedReceipt = false;
             if (printers.receipt && printers.receipt.device && printers.receipt.type === 'Bluetooth') {
                 printedReceipt = await sendDirectBluetooth(buildPlainReceiptText(trx), 'receipt');
@@ -2892,9 +2876,7 @@
                         logPrinter(`SUKSES: Characteristic ditemukan pada printer ${label} (${service.uuid.slice(0, 8)}...)`);
                         return writable;
                     }
-                } catch (e) {
-                    // Lewati service yang tidak mengizinkan pembacaan characteristic
-                }
+                } catch (e) {}
             }
             return null;
         }
@@ -2943,13 +2925,13 @@
                 }
             }
         }
+
         async function buildEscPosLogoBytes(maxWidth = 192) {
             return new Promise((resolve) => {
                 const img = new Image();
                 img.crossOrigin = 'anonymous';
                 img.onload = () => {
                     try {
-                        // Lebar harus kelipatan 8 untuk format raster ESC/POS (GS v 0)
                         const targetWidth = Math.max(8, Math.floor(Math.min(maxWidth, img.width || maxWidth) / 8) * 8);
                         const ratio = (img.height && img.width) ? (img.height / img.width) : 1;
                         const targetHeight = Math.max(8, Math.round(targetWidth * ratio));
@@ -2976,7 +2958,6 @@
                                     const g = imageData[idx + 1];
                                     const b = imageData[idx + 2];
                                     const a = imageData[idx + 3];
-                                    // Grayscale luminance (warna merah tua & kuning akan dirender jelas)
                                     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
                                     if (a > 128 && lum < 160) {
                                         byte |= (1 << (7 - bit));
@@ -2992,10 +2973,10 @@
                         const yH = (targetHeight >> 8) & 0xff;
 
                         const header = [
-                            0x1B, 0x61, 0x01, // Center align
-                            0x1D, 0x76, 0x30, 0x00, xL, xH, yL, yH // GS v 0 raster bit image
+                            0x1B, 0x61, 0x01,
+                            0x1D, 0x76, 0x30, 0x00, xL, xH, yL, yH
                         ];
-                        const footer = [0x0A, 0x1B, 0x61, 0x00]; // Line feed + reset left align
+                        const footer = [0x0A, 0x1B, 0x61, 0x00];
                         resolve(new Uint8Array([...header, ...bitmap, ...footer]));
                     } catch (err) {
                         console.warn('Gagal konversi logo ke ESC/POS:', err);
@@ -3146,8 +3127,8 @@
             const info = document.getElementById('printer-support-info');
             if (info) {
                 info.textContent = ('bluetooth' in navigator)
-                    ? '✅ Browser mendukung Web Bluetooth (Chrome / Edge).'
-                    : '⚠️ Browser ini tidak mendukung Web Bluetooth. Gunakan Chrome Android atau Edge Desktop.';
+                    ? 'Browser mendukung Web Bluetooth (Chrome / Edge).'
+                    : 'Browser ini tidak mendukung Web Bluetooth. Gunakan Chrome Android atau Edge Desktop.';
             }
             const ha = document.getElementById('rc-header-align'); if (ha) ha.value = receiptSettings.headerAlign;
             const ba = document.getElementById('rc-body-align'); if (ba) ba.value = receiptSettings.bodyAlign;
@@ -3256,14 +3237,13 @@
                             <div class="space-y-0.5">
                                 <div class="flex items-center gap-2">
                                     <span class="font-extrabold text-xs text-stone-800">${t.id}</span>
-                                <span class="font-extrabold text-base text-amber-800">${formatRp(t.total)}</span>
-                                <button onclick="reprintTransaction('${t.id}')" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs rounded-lg">Struk</button>
-                            </div>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600">${t.orderType}${t.tableNumber ? ' · Meja ' + t.tableNumber : ''}</span>
+                                </div>
                                 <p class="text-[11px] text-stone-500">${new Date(t.date).toLocaleString('id-ID')} · ${t.paymentMethod}</p>
                             </div>
                             <div class="flex items-center gap-3">
                                 <span class="font-extrabold text-sm text-amber-800">${formatRp(t.total)}</span>
-                                <button onclick="reprintTransaction('${t.id}')" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-[11px] rounded-lg">🖨️ Struk</button>
+                                <button onclick="reprintTransaction('${t.id}')" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-[11px] rounded-lg">Struk</button>
                             </div>
                         </div>
                     `).join('');
@@ -3494,7 +3474,6 @@
             } else {
                 menuItems.push({ id: 'm' + Date.now(), name, category, emoji, price, stock, stockGroup, variants });
             }
-            // Jika menggunakan Grup Stok Bersama, samakan angka stok semua menu dalam grup tersebut
             if (stockGroup) {
                 const gKey = stockGroup.toLowerCase();
                 menuItems.forEach(item => {
@@ -3570,6 +3549,7 @@
         let fbUnsubscribe = null;
         let fbUsersUnsubscribe = null;
         let fbTransactionsUnsubscribe = null;
+        let fbVoidLogsUnsubscribe = null;
         let isProcessingPendingPrints = false;
 
         async function checkPendingCustomerPrints() {
@@ -3625,6 +3605,7 @@
                 if (fbUnsubscribe) fbUnsubscribe();
                 if (fbUsersUnsubscribe) fbUsersUnsubscribe();
                 if (fbTransactionsUnsubscribe) fbTransactionsUnsubscribe();
+                if (fbVoidLogsUnsubscribe) fbVoidLogsUnsubscribe();
                 fbUnsubscribe = fbDb.collection('activeTables').onSnapshot(snap => {
                     const cloudTables = [];
                     snap.forEach(doc => cloudTables.push({ id: doc.id, ...doc.data() }));
@@ -3662,6 +3643,19 @@
                     }, err => {
                         console.warn('Firestore transactions error:', err);
                     });
+                fbVoidLogsUnsubscribe = fbDb.collection('voidLogs')
+                    .orderBy('date', 'desc')
+                    .limit(200)
+                    .onSnapshot(snap => {
+                        const cloudVoids = [];
+                        snap.forEach(doc => cloudVoids.push({ id: doc.id, ...doc.data() }));
+                        voidLogs = cloudVoids;
+                        try { localStorage.setItem('pos_ru_voids', JSON.stringify(voidLogs)); } catch (e) {}
+                        if (!document.getElementById('view-riwayat')?.classList.contains('hidden')) renderHistoryView();
+                        if (!document.getElementById('view-dashboard')?.classList.contains('hidden')) renderDashboard();
+                    }, err => {
+                        console.warn('Firestore voidLogs error:', err);
+                    });
                 window.cloudSaveTable = (tbl) => {
                     if (fbDb && tbl && tbl.id) fbDb.collection('activeTables').doc(String(tbl.id)).set(tbl).catch(() => {});
                 };
@@ -3675,6 +3669,9 @@
                 };
                 window.cloudSaveTransaction = (trx) => {
                     if (fbDb && trx && trx.id) fbDb.collection('transactions').doc(String(trx.id)).set(trx).catch(() => {});
+                };
+                window.cloudSaveVoidLog = (log) => {
+                    if (fbDb && log && log.id) fbDb.collection('voidLogs').doc(String(log.id)).set(log).catch(() => {});
                 };
                 setCloudBadge(true, 'Cloud Aktif');
             } catch (e) {
@@ -3707,6 +3704,7 @@
             if (fbUnsubscribe) fbUnsubscribe();
             if (fbUsersUnsubscribe) fbUsersUnsubscribe();
             if (fbTransactionsUnsubscribe) fbTransactionsUnsubscribe();
+            if (fbVoidLogsUnsubscribe) fbVoidLogsUnsubscribe();
             fbDb = null;
             localStorage.removeItem('pos_ru_firebase_config');
             setCloudBadge(false, 'Mode Lokal');
