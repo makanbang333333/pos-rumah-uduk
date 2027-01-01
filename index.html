@@ -57,11 +57,6 @@
                 <button type="submit" class="w-full py-3 bg-red-800 hover:bg-red-900 active:scale-[0.98] text-white font-bold text-sm rounded-xl shadow-md transition">
                     Masuk ke Kasir
                 </button>
-                <div class="bg-stone-50 border border-stone-200 rounded-xl p-3 text-[11px] text-stone-500 space-y-1">
-                    <p class="font-bold text-stone-700">Akun Default:</p>
-                    <p>• Owner/Admin: <b class="text-stone-800">admin</b> / PIN: <b class="text-stone-800">1234</b></p>
-                    <p>• Kasir: <b class="text-stone-800">kasir</b> / PIN: <b class="text-stone-800">1111</b></p>
-                </div>
             </form>
         </div>
     </div>
@@ -87,36 +82,36 @@
 
             <!-- NAVIGATION -->
             <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full py-0.5">
-                <button onclick="switchTab('kasir')" id="nav-kasir" class="nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 bg-white text-red-800 shadow-sm flex items-center gap-1.5 relative whitespace-nowrap">
-                    <span>🛒</span><span>Kasir</span>
+                <button onclick="switchTab('kasir')" id="nav-kasir" class="nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-sm sm:text-base font-semibold transition-all duration-150 bg-white text-red-800 shadow-sm flex items-center gap-1.5 relative whitespace-nowrap">
+                    <span>Kasir</span>
                 </button>
-                <button onclick="switchTab('meja')" id="nav-meja" class="nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
-                    <span>🪑</span><span>Meja</span>
+                <button onclick="switchTab('meja')" id="nav-meja" class="nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-sm sm:text-base font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
+                    <span>Meja</span>
                     <span id="nav-meja-badge" class="hidden absolute -top-1 -right-1 bg-yellow-400 text-red-950 font-extrabold text-[10px] min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center shadow">0</span>
                 </button>
-                <button onclick="switchTab('riwayat')" id="nav-riwayat" class="nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
-                    <span>🧾</span><span>Riwayat</span>
+                <button onclick="switchTab('riwayat')" id="nav-riwayat" class="nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-sm sm:text-base font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
+                    <span>Riwayat</span>
                 </button>
-                <button onclick="switchTab('menu')" id="nav-menu" class="nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
-                    <span>📋</span><span>Menu</span>
+                <button onclick="switchTab('menu')" id="nav-menu" class="nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-sm sm:text-base font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
+                    <span>Menu</span>
                 </button>
-                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn hidden px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
-                    <span>📊</span><span>Dashboard</span>
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn hidden px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-sm sm:text-base font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
+                    <span>Dashboard</span>
                 </button>
-                <button onclick="switchTab('akun')" id="nav-akun" class="nav-btn hidden px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
-                    <span>👥</span><span>Akun</span>
+                <button onclick="switchTab('akun')" id="nav-akun" class="nav-btn hidden px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-sm sm:text-base font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap">
+                    <span>Akun</span>
                 </button>
             </nav>
 
             <!-- RIGHT ACTIONS -->
             <div class="flex items-center gap-2 shrink-0">
-                <button type="button" onclick="openPrinterModal()" class="px-2.5 py-1.5 rounded-lg bg-red-900/70 hover:bg-red-900 border border-red-700 text-xs font-semibold flex items-center gap-1.5 transition" title="Cek & Status Printer">
+                <button type="button" onclick="openPrinterModal()" class="px-2.5 py-1.5 rounded-lg bg-red-900/70 hover:bg-red-900 border border-red-700 text-sm font-semibold flex items-center gap-1.5 transition" title="Cek & Status Printer">
                     <span id="header-printer-dot" class="w-2 h-2 rounded-full bg-red-400"></span>
                     <span class="hidden sm:inline">Printer</span>
                 </button>
                 <div class="flex items-center gap-1.5 bg-red-900/50 border border-red-700/70 rounded-lg px-2 py-1">
-                    <span id="header-user-name" class="text-[11px] font-bold text-yellow-200 max-w-[90px] truncate"></span>
-                    <button type="button" onclick="handleLogout()" class="text-[10px] font-bold bg-white/15 hover:bg-white/25 px-2 py-0.5 rounded text-white transition" title="Keluar / Kunci Kasir">Keluar</button>
+                    <span id="header-user-name" class="text-xs font-bold text-yellow-200 max-w-[90px] truncate"></span>
+                    <button type="button" onclick="handleLogout()" class="text-xs font-bold bg-white/15 hover:bg-white/25 px-2 py-0.5 rounded text-white transition" title="Keluar / Kunci Kasir">Keluar</button>
                 </div>
             </div>
         </div>
@@ -131,8 +126,7 @@
             <div class="flex-1 min-w-0 space-y-3">
                 <div class="bg-white p-3 rounded-2xl shadow-sm border border-stone-200 space-y-2.5">
                     <div class="relative">
-                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-xs">🔍</span>
-                        <input type="text" id="search-input" oninput="renderMenuGrid()" placeholder="Cari menu Rumah Uduk..." class="w-full pl-8 pr-3 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-700">
+                        <input type="text" id="search-input" oninput="renderMenuGrid()" placeholder="Cari menu Rumah Uduk..." class="w-full px-4 py-2.5 text-sm sm:text-base bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-700">
                     </div>
                     <div id="category-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
                 </div>
@@ -143,37 +137,37 @@
             <aside class="hidden lg:flex w-80 xl:w-96 shrink-0 bg-white rounded-2xl shadow-sm border border-stone-200 flex-col max-h-[calc(100vh-110px)] sticky top-20 overflow-hidden">
                 <div class="p-3.5 border-b border-stone-100 flex items-center justify-between bg-stone-50">
                     <div>
-                        <h3 class="font-bold text-stone-800 text-sm">Keranjang Pesanan</h3>
-                        <p id="desktop-editing-table-label" class="hidden text-[11px] font-semibold text-amber-700"></p>
+                        <h3 class="font-bold text-stone-800 text-base">Keranjang Pesanan</h3>
+                        <p id="desktop-editing-table-label" class="hidden text-xs font-semibold text-amber-700"></p>
                     </div>
-                    <button onclick="clearCart()" class="text-xs font-semibold text-red-600 hover:underline">Kosongkan</button>
+                    <button onclick="clearCart()" class="text-sm font-semibold text-red-600 hover:underline">Kosongkan</button>
                 </div>
                 <div class="p-3 border-b border-stone-100 space-y-2">
                     <div class="grid grid-cols-2 gap-1.5 bg-stone-100 p-1 rounded-xl">
-                        <button onclick="setOrderType('Makan di Sini')" class="order-type-btn py-1.5 text-xs font-bold rounded-lg transition" data-type="Makan di Sini">🍽️ Makan di Sini</button>
-                        <button onclick="setOrderType('Bungkus')" class="order-type-btn py-1.5 text-xs font-bold rounded-lg transition" data-type="Bungkus">🛍️ Bungkus</button>
+                        <button onclick="setOrderType('Makan di Sini')" class="order-type-btn py-2 text-sm font-bold rounded-lg transition" data-type="Makan di Sini">Makan di Sini</button>
+                        <button onclick="setOrderType('Bungkus')" class="order-type-btn py-2 text-sm font-bold rounded-lg transition" data-type="Bungkus">Bungkus</button>
                     </div>
                     <div id="desktop-table-wrap" class="flex items-center gap-2">
-                        <label class="text-xs font-semibold text-stone-600 whitespace-nowrap">No. Meja <span class="text-red-500">*</span></label>
-                        <input type="text" id="desktop-table-input" oninput="syncTableNumber(this.value)" placeholder="Contoh: 01, A2" class="flex-1 px-3 py-1.5 text-xs font-bold bg-amber-50 border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <label class="text-sm font-semibold text-stone-600 whitespace-nowrap">No. Meja <span class="text-red-500">*</span></label>
+                        <input type="text" id="desktop-table-input" oninput="syncTableNumber(this.value)" placeholder="Contoh: 01, A2" class="flex-1 px-3 py-1.5 text-sm font-bold bg-amber-50 border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
                     </div>
                 </div>
                 <div id="desktop-cart-items" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
                 <div class="p-3.5 border-t border-stone-200 bg-stone-50 space-y-2.5">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-semibold text-stone-500">Total Tagihan</span>
-                        <span id="desktop-cart-total" class="text-lg font-extrabold text-amber-800">Rp 0</span>
+                        <span class="text-sm font-semibold text-stone-500">Total Tagihan</span>
+                        <span id="desktop-cart-total" class="text-xl font-extrabold text-amber-800">Rp 0</span>
                     </div>
                     <div id="desktop-cart-actions" class="grid grid-cols-2 gap-2">
-                        <button onclick="saveToTable()" id="desktop-save-table-btn" class="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-sm transition">
-                            💾 Simpan Meja
+                        <button onclick="saveToTable()" id="desktop-save-table-btn" class="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-sm transition">
+                            Simpan Meja
                         </button>
-                        <button onclick="openPaymentModal()" id="desktop-pay-btn" class="py-2.5 px-3 bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs rounded-xl shadow-sm transition">
-                            💳 Bayar Sekarang
+                        <button onclick="openPaymentModal()" id="desktop-pay-btn" class="py-2.5 px-3 bg-amber-700 hover:bg-amber-800 text-white font-bold text-sm rounded-xl shadow-sm transition">
+                            Bayar Sekarang
                         </button>
                     </div>
-                    <button onclick="submitCustomerOrder()" id="desktop-customer-order-btn" class="hidden w-full py-3 bg-red-800 hover:bg-red-900 text-white font-bold text-xs rounded-xl shadow-sm transition">
-                        🛒 Kirim Pesanan ke Dapur
+                    <button onclick="submitCustomerOrder()" id="desktop-customer-order-btn" class="hidden w-full py-3 bg-red-800 hover:bg-red-900 text-white font-bold text-sm rounded-xl shadow-sm transition">
+                        Kirim Pesanan ke Dapur
                     </button>
                 </div>
             </aside>
@@ -194,12 +188,26 @@
         <section id="view-meja" class="hidden space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-4 rounded-2xl shadow-sm border border-stone-200">
                 <div>
-                    <h2 class="font-extrabold text-base text-stone-800">Daftar Meja Aktif (Belum Dibayar)</h2>
-                    <p class="text-xs text-stone-500">Diurutkan sesuai nomor meja. Tambah pesanan atau selesaikan pembayaran kapan saja.</p>
+                    <h2 class="font-extrabold text-lg text-stone-800">Daftar Meja Aktif (Belum Dibayar)</h2>
+                    <p class="text-sm text-stone-500">Diurutkan sesuai nomor meja. Tambah pesanan atau selesaikan pembayaran kapan saja.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="openQrGeneratorModal()" class="px-3.5 py-2 bg-stone-800 hover:bg-stone-900 text-white font-bold text-xs rounded-xl transition">📱 QR Code Meja</button>
-                    <button onclick="switchTab('kasir')" class="px-4 py-2 bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs rounded-xl transition">+ Pesanan Baru</button>
+                    <button onclick="openQrGeneratorModal()" class="px-3.5 py-2 bg-stone-800 hover:bg-stone-900 text-white font-bold text-sm rounded-xl transition">QR Code Meja</button>
+                    <button onclick="switchTab('kasir')" class="px-4 py-2 bg-amber-700 hover:bg-amber-800 text-white font-bold text-sm rounded-xl transition">+ Pesanan Baru</button>
+                </div>
+            </div>
+            <div id="active-tables-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </section>
+
+        <!-- ================= VIEW: RIWAYAT ================= -->
+        <section id="view-riwayat" class="hidden space-y-4">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-extrabold text-lg text-stone-800">Riwayat Transaksi</h2>
+                    <p id="history-summary-text" class="text-sm text-stone-500">Hari ini: 0 transaksi · Total Rp 0</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="printTodayReport()" class="px-3.5 py-2 bg-stone-800 hover:bg-stone-900 text-white font-bold text-sm rounded-xl transition">Cetak Laporan Hari Ini</button>
                 </div>
             </div>
             <div id="active-tables-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
@@ -389,30 +397,30 @@
             </div>
             <div class="p-3 border-b border-stone-100 space-y-2">
                 <div class="grid grid-cols-2 gap-1.5 bg-stone-100 p-1 rounded-xl">
-                    <button onclick="setOrderType('Makan di Sini')" class="order-type-btn py-1.5 text-xs font-bold rounded-lg transition" data-type="Makan di Sini">🍽️ Makan di Sini</button>
-                    <button onclick="setOrderType('Bungkus')" class="order-type-btn py-1.5 text-xs font-bold rounded-lg transition" data-type="Bungkus">🛍️ Bungkus</button>
+                    <button onclick="setOrderType('Makan di Sini')" class="order-type-btn py-2 text-sm font-bold rounded-lg transition" data-type="Makan di Sini">Makan di Sini</button>
+                    <button onclick="setOrderType('Bungkus')" class="order-type-btn py-2 text-sm font-bold rounded-lg transition" data-type="Bungkus">Bungkus</button>
                 </div>
                 <div id="mobile-table-wrap" class="flex items-center gap-2">
-                    <label class="text-xs font-semibold text-stone-600 whitespace-nowrap">No. Meja <span class="text-red-500">*</span></label>
-                    <input type="text" id="mobile-table-input" oninput="syncTableNumber(this.value)" placeholder="Contoh: 01, A2" class="flex-1 px-3 py-1.5 text-xs font-bold bg-amber-50 border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <label class="text-sm font-semibold text-stone-600 whitespace-nowrap">No. Meja <span class="text-red-500">*</span></label>
+                    <input type="text" id="mobile-table-input" oninput="syncTableNumber(this.value)" placeholder="Contoh: 01, A2" class="flex-1 px-3 py-1.5 text-sm font-bold bg-amber-50 border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
                 </div>
             </div>
             <div id="mobile-cart-items" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
             <div class="p-3.5 border-t border-stone-200 bg-stone-50 space-y-2.5">
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-stone-500">Total Tagihan</span>
-                    <span id="mobile-drawer-total" class="text-lg font-extrabold text-amber-800">Rp 0</span>
+                    <span class="text-sm font-semibold text-stone-500">Total Tagihan</span>
+                    <span id="mobile-drawer-total" class="text-xl font-extrabold text-amber-800">Rp 0</span>
                 </div>
                 <div id="mobile-cart-actions" class="grid grid-cols-2 gap-2">
-                    <button onclick="saveToTable()" id="mobile-save-table-btn" class="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-sm transition">
-                        💾 Simpan Meja
+                    <button onclick="saveToTable()" id="mobile-save-table-btn" class="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-sm transition">
+                        Simpan Meja
                     </button>
-                    <button onclick="openPaymentModal()" id="mobile-pay-btn" class="py-2.5 px-3 bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs rounded-xl shadow-sm transition">
-                        💳 Bayar Sekarang
+                    <button onclick="openPaymentModal()" id="mobile-pay-btn" class="py-2.5 px-3 bg-amber-700 hover:bg-amber-800 text-white font-bold text-sm rounded-xl shadow-sm transition">
+                        Bayar Sekarang
                     </button>
                 </div>
-                <button onclick="submitCustomerOrder()" id="mobile-customer-order-btn" class="hidden w-full py-3 bg-red-800 hover:bg-red-900 text-white font-bold text-xs rounded-xl shadow-sm transition">
-                    🛒 Kirim Pesanan ke Dapur
+                <button onclick="submitCustomerOrder()" id="mobile-customer-order-btn" class="hidden w-full py-3 bg-red-800 hover:bg-red-900 text-white font-bold text-sm rounded-xl shadow-sm transition">
+                    Kirim Pesanan ke Dapur
                 </button>
             </div>
         </div>
@@ -552,6 +560,12 @@
                         <label class="font-bold text-stone-600 block mb-1">Stok</label>
                         <input type="number" id="menu-stock-input" value="25" class="w-full px-3 py-2 border border-stone-300 rounded-xl">
                     </div>
+                </div>
+                <div>
+                    <label class="font-bold text-stone-600 block mb-1">Grup Stok Bersama (Opsional)</label>
+                    <input type="text" id="menu-stock-group-input" list="stock-group-suggestions" placeholder="Contoh: Ayam (samakan nama grup antar menu)" class="w-full px-3 py-2 border border-stone-300 rounded-xl">
+                    <datalist id="stock-group-suggestions"></datalist>
+                    <p class="text-[10px] text-stone-400 mt-1">Menu dengan nama Grup Stok yang sama akan otomatis berbagi &amp; memotong stok bersamaan.</p>
                 </div>
                 <div class="pt-3 border-t border-stone-200 space-y-2">
                     <div class="flex items-center justify-between">
@@ -1130,8 +1144,17 @@
                 const qty = Number(ci.qty) || 0;
                 if (qty <= 0) return;
 
-                // Kurangi/tambah stok menu utama
-                m.stock = Math.max(0, parseStockValue(m.stock, 0) + (direction * qty));
+                // Kurangi/tambah stok menu utama (dan semua menu lain dengan Grup Stok Bersama yang sama)
+                const groupKey = (m.stockGroup || '').trim().toLowerCase();
+                if (groupKey) {
+                    menuItems.forEach(targetMenu => {
+                        if ((targetMenu.stockGroup || '').trim().toLowerCase() === groupKey) {
+                            targetMenu.stock = Math.max(0, parseStockValue(targetMenu.stock, 0) + (direction * qty));
+                        }
+                    });
+                } else {
+                    m.stock = Math.max(0, parseStockValue(m.stock, 0) + (direction * qty));
+                }
 
                 if (!Array.isArray(m.variants) || m.variants.length === 0) return;
                 const touchedParents = new Set();
@@ -1145,7 +1168,20 @@
                         if (!v) return;
                         const pKey = String(pIdx);
                         if (!touchedParents.has(pKey)) {
-                            v.stock = Math.max(0, parseStockValue(v.stock, 25) + (direction * qty));
+                            const targetVarName = (v.name || '').trim().toLowerCase();
+                            if (groupKey && targetVarName) {
+                                menuItems.forEach(targetMenu => {
+                                    if ((targetMenu.stockGroup || '').trim().toLowerCase() === groupKey && Array.isArray(targetMenu.variants)) {
+                                        targetMenu.variants.forEach(tv => {
+                                            if ((tv.name || '').trim().toLowerCase() === targetVarName) {
+                                                tv.stock = Math.max(0, parseStockValue(tv.stock, 25) + (direction * qty));
+                                            }
+                                        });
+                                    }
+                                });
+                            } else {
+                                v.stock = Math.max(0, parseStockValue(v.stock, 25) + (direction * qty));
+                            }
                             touchedParents.add(pKey);
                         }
                         if (ref.subIdx !== null && ref.subIdx !== undefined && Array.isArray(v.subVariants)) {
@@ -1153,7 +1189,24 @@
                             const sv = v.subVariants[sIdx];
                             const sKey = `${pIdx}:${sIdx}`;
                             if (sv && !touchedSubs.has(sKey)) {
-                                sv.stock = Math.max(0, parseStockValue(sv.stock, 25) + (direction * qty));
+                                const targetSubName = (sv.name || '').trim().toLowerCase();
+                                if (groupKey && targetSubName) {
+                                    menuItems.forEach(targetMenu => {
+                                        if ((targetMenu.stockGroup || '').trim().toLowerCase() === groupKey && Array.isArray(targetMenu.variants)) {
+                                            targetMenu.variants.forEach(tv => {
+                                                if (Array.isArray(tv.subVariants)) {
+                                                    tv.subVariants.forEach(tsv => {
+                                                        if ((tsv.name || '').trim().toLowerCase() === targetSubName) {
+                                                            tsv.stock = Math.max(0, parseStockValue(tsv.stock, 25) + (direction * qty));
+                                                        }
+                                                    });
+                                                }
+                                            });
+                                        }
+                                    });
+                                } else {
+                                    sv.stock = Math.max(0, parseStockValue(sv.stock, 25) + (direction * qty));
+                                }
                                 touchedSubs.add(sKey);
                             }
                         }
@@ -1166,7 +1219,19 @@
                         const vName = (v.name || '').trim().toLowerCase();
                         const pKey = String(pIdx);
                         if (vName && (tokens.includes(vName) || rawText.includes(vName)) && !touchedParents.has(pKey)) {
-                            v.stock = Math.max(0, parseStockValue(v.stock, 25) + (direction * qty));
+                            if (groupKey) {
+                                menuItems.forEach(targetMenu => {
+                                    if ((targetMenu.stockGroup || '').trim().toLowerCase() === groupKey && Array.isArray(targetMenu.variants)) {
+                                        targetMenu.variants.forEach(tv => {
+                                            if ((tv.name || '').trim().toLowerCase() === vName) {
+                                                tv.stock = Math.max(0, parseStockValue(tv.stock, 25) + (direction * qty));
+                                            }
+                                        });
+                                    }
+                                });
+                            } else {
+                                v.stock = Math.max(0, parseStockValue(v.stock, 25) + (direction * qty));
+                            }
                             touchedParents.add(pKey);
                         }
                         if (Array.isArray(v.subVariants)) {
@@ -1174,7 +1239,23 @@
                                 const svName = (sv.name || '').trim().toLowerCase();
                                 const sKey = `${pIdx}:${sIdx}`;
                                 if (svName && (tokens.includes(svName) || rawText.includes(svName)) && !touchedSubs.has(sKey)) {
-                                    sv.stock = Math.max(0, parseStockValue(sv.stock, 25) + (direction * qty));
+                                    if (groupKey) {
+                                        menuItems.forEach(targetMenu => {
+                                            if ((targetMenu.stockGroup || '').trim().toLowerCase() === groupKey && Array.isArray(targetMenu.variants)) {
+                                                targetMenu.variants.forEach(tv => {
+                                                    if (Array.isArray(tv.subVariants)) {
+                                                        tv.subVariants.forEach(tsv => {
+                                                            if ((tsv.name || '').trim().toLowerCase() === svName) {
+                                                                tsv.stock = Math.max(0, parseStockValue(tsv.stock, 25) + (direction * qty));
+                                                            }
+                                                        });
+                                                    }
+                                                });
+                                            }
+                                        });
+                                    } else {
+                                        sv.stock = Math.max(0, parseStockValue(sv.stock, 25) + (direction * qty));
+                                    }
                                     touchedSubs.add(sKey);
                                 }
                             });
@@ -1443,9 +1524,9 @@
                 if (!btn) return;
                 const isHidden = btn.classList.contains('hidden') ? ' hidden' : '';
                 if (t === tab) {
-                    btn.className = 'nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 bg-white text-red-800 shadow-sm flex items-center gap-1.5 relative whitespace-nowrap' + isHidden;
+                    btn.className = 'nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-sm sm:text-base font-semibold transition-all duration-150 bg-white text-red-800 shadow-sm flex items-center gap-1.5 relative whitespace-nowrap' + isHidden;
                 } else {
-                    btn.className = 'nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap' + isHidden;
+                    btn.className = 'nav-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-sm sm:text-base font-semibold transition-all duration-150 text-amber-50 hover:bg-white/10 flex items-center gap-1.5 relative whitespace-nowrap' + isHidden;
                 }
             });
             if (tab === 'dashboard') renderDashboard();
@@ -1629,7 +1710,7 @@
             if (!container) return;
             const allCats = ['Semua', ...categories];
             container.innerHTML = allCats.map(cat => `
-                <button onclick="setActiveCategory('${cat.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${activeCategory === cat ? 'bg-red-800 text-white shadow-sm' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}">
+                <button onclick="setActiveCategory('${cat.replace(/'/g, "\\'")}')" class="px-3.5 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition ${activeCategory === cat ? 'bg-red-800 text-white shadow-sm' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}">
                     ${cat}
                 </button>
             `).join('');
@@ -1650,22 +1731,21 @@
                 m.name.toLowerCase().includes(q)
             );
             if (filtered.length === 0) {
-                grid.innerHTML = `<div class="col-span-full text-center py-12 text-stone-400 text-sm">Menu tidak ditemukan.</div>`;
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-stone-400 text-base">Menu tidak ditemukan.</div>`;
                 return;
             }
             grid.innerHTML = filtered.map(item => {
                 const out = item.stock <= 0;
                 return `
-                <button onclick="handleMenuClick('${item.id}')" ${out ? 'disabled' : ''} class="text-left bg-white rounded-2xl p-3 border border-stone-200 shadow-sm hover:shadow-md hover:border-red-400 transition flex flex-col justify-between gap-2 ${out ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'}">
-                    <div class="flex items-start justify-between gap-1 w-full">
-                        <span class="text-2xl">${item.emoji || '🍽️'}</span>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${item.stock <= 5 ? 'bg-red-100 text-red-700' : 'bg-stone-100 text-stone-600'}">Stok: ${item.stock}</span>
+                <button onclick="handleMenuClick('${item.id}')" ${out ? 'disabled' : ''} class="text-left bg-white rounded-2xl p-3.5 border border-stone-200 shadow-sm hover:shadow-md hover:border-red-400 transition flex flex-col justify-between gap-2 ${out ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'}">
+                    <div class="flex items-start justify-end gap-1 w-full">
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-full ${item.stock <= 5 ? 'bg-red-100 text-red-700' : 'bg-stone-100 text-stone-600'}">Stok: ${item.stock}</span>
                     </div>
                     <div>
-                        <p class="font-bold text-stone-800 text-xs sm:text-sm leading-snug">${item.name}</p>
-                        <p class="text-[10px] text-stone-400 mt-0.5">${item.category}${item.variants && item.variants.length ? ' · Ada variasi' : ''}</p>
+                        <p class="font-bold text-stone-800 text-sm sm:text-base leading-snug">${item.name}</p>
+                        <p class="text-xs text-stone-400 mt-0.5">${item.category}${item.variants && item.variants.length ? ' · Ada variasi' : ''}</p>
                     </div>
-                    <p class="font-extrabold text-red-800 text-xs sm:text-sm">${formatRp(item.price)}</p>
+                    <p class="font-extrabold text-red-800 text-sm sm:text-base">${formatRp(item.price)}</p>
                 </button>`;
             }).join('');
         }
@@ -2008,9 +2088,19 @@
                 document.getElementById('desktop-table-input').focus();
                 return;
             }
+            const cleanTable = tableNumber.trim();
+            const duplicateTable = activeTables.find(t =>
+                t.tableNumber.trim().toLowerCase() === cleanTable.toLowerCase() &&
+                (!editingTableId || t.id !== editingTableId)
+            );
+            if (duplicateTable) {
+                showToast(`Meja ${cleanTable} sudah aktif! Gunakan nomor meja lain atau klik "+ Tambah" pada Meja ${cleanTable}.`);
+                document.getElementById('desktop-table-input')?.focus();
+                return;
+            }
             const total = getCartTotal();
             const isRemoteKasir = isKasirHpRole(currentUser);
-            const existingIdx = activeTables.findIndex(t => (editingTableId && t.id === editingTableId) || t.tableNumber.toLowerCase() === tableNumber.trim().toLowerCase());
+            const existingIdx = editingTableId ? activeTables.findIndex(t => t.id === editingTableId) : -1;
 
             // Hitung item tambahan saja (selisih qty dibanding pesanan meja sebelumnya)
             const prevItems = existingIdx >= 0 ? (activeTables[existingIdx].items || []) : [];
@@ -2135,8 +2225,8 @@
                             ${isOwnerRole(currentUser) ? `<button onclick="cancelTableOrder('${t.id}')" class="py-2 bg-red-50 text-red-600 font-bold text-[11px] rounded-xl">Batal</button>` : ''}
                         </div>
                         <div class="grid grid-cols-2 gap-1.5">
-                            <button onclick="printTableTicket('${t.id}', 'kitchen')" class="py-1.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] rounded-xl">🖨️ Kitchen</button>
-                            <button onclick="printTableTicket('${t.id}', 'bartender')" class="py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] rounded-xl">🖨️ Bartender</button>
+                            <button onclick="printTableTicket('${t.id}', 'kitchen')" class="py-1.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl">Kitchen</button>
+                            <button onclick="printTableTicket('${t.id}', 'bartender')" class="py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl">Bartender</button>
                         </div>
                     </div>
                 </div>
@@ -2786,83 +2876,83 @@
             '0000ffe0-0000-1000-8000-00805f9b34fb',
             '00001101-0000-1000-8000-00805f9b34fb'
         ];
-
-        async function resolveBluetoothCharacteristic(device, role) {
-            const server = device.gatt.connected ? device.gatt : await device.gatt.connect();
-            let services = [];
-            try {
-                services = await server.getPrimaryServices();
-            } catch (err) {
-                logPrinter(`INFO (${ROLE_LABELS[role] || role}): Mencoba layanan spesifik...`);
-                for (const uuid of BT_PRINTER_SERVICES) {
+        async function buildEscPosLogoBytes(maxWidth = 192) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => {
                     try {
-                        const s = await server.getPrimaryService(uuid);
-                        if (s) services.push(s);
-                    } catch (e) {}
-                }
-            }
-            for (const svc of services) {
-                try {
-                    const chars = await svc.getCharacteristics();
-                    const writable = chars.find(c => c.properties.writeWithoutResponse || c.properties.write);
-                    if (writable) {
-                        printers[role].characteristic = writable;
-                        return writable;
-                    }
-                } catch (e) {}
-            }
-            return null;
-        }
+                        // Lebar harus kelipatan 8 untuk format raster ESC/POS (GS v 0)
+                        const targetWidth = Math.max(8, Math.floor(Math.min(maxWidth, img.width || maxWidth) / 8) * 8);
+                        const ratio = (img.height && img.width) ? (img.height / img.width) : 1;
+                        const targetHeight = Math.max(8, Math.round(targetWidth * ratio));
 
-        async function checkBluetoothPrinter(role = 'receipt') {
-            if (!('bluetooth' in navigator)) {
-                logPrinter('ERROR: Browser ini tidak mendukung Web Bluetooth. Gunakan Chrome/Edge.');
-                showToast('Browser tidak mendukung cek Bluetooth');
-                return;
-            }
-            const label = ROLE_LABELS[role] || role;
-            try {
-                logPrinter(`Mencari printer Bluetooth untuk ${label}...`);
-                const device = await navigator.bluetooth.requestDevice({
-                    acceptAllDevices: true,
-                    optionalServices: BT_PRINTER_SERVICES
-                });
-                printers[role] = { type: 'Bluetooth', name: device.name || `Printer ${label}`, device, characteristic: null, manualDisconnect: false };
-                if (printerConfigs[role] && !printerConfigs[role].macAddress && device.id) {
-                    printerConfigs[role].macAddress = device.id;
-                    saveData();
-                }
-                device.addEventListener('gattserverdisconnected', () => {
-                    if (printers[role] && !printers[role].manualDisconnect) {
-                        logPrinter(`INFO (${label}): Koneksi Bluetooth terputus.`);
-                        updatePrinterStatusUI();
+                        const canvas = document.createElement('canvas');
+                        canvas.width = targetWidth;
+                        canvas.height = targetHeight;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, targetWidth, targetHeight);
+                        ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+                        const imageData = ctx.getImageData(0, 0, targetWidth, targetHeight).data;
+                        const widthBytes = targetWidth / 8;
+                        const bitmap = [];
+
+                        for (let y = 0; y < targetHeight; y++) {
+                            for (let xByte = 0; xByte < widthBytes; xByte++) {
+                                let byte = 0;
+                                for (let bit = 0; bit < 8; bit++) {
+                                    const x = xByte * 8 + bit;
+                                    const idx = (y * targetWidth + x) * 4;
+                                    const r = imageData[idx];
+                                    const g = imageData[idx + 1];
+                                    const b = imageData[idx + 2];
+                                    const a = imageData[idx + 3];
+                                    // Grayscale luminance (warna merah tua & kuning akan dirender jelas)
+                                    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                                    if (a > 128 && lum < 160) {
+                                        byte |= (1 << (7 - bit));
+                                    }
+                                }
+                                bitmap.push(byte);
+                            }
+                        }
+
+                        const xL = widthBytes & 0xff;
+                        const xH = (widthBytes >> 8) & 0xff;
+                        const yL = targetHeight & 0xff;
+                        const yH = (targetHeight >> 8) & 0xff;
+
+                        const header = [
+                            0x1B, 0x61, 0x01, // Center align
+                            0x1D, 0x76, 0x30, 0x00, xL, xH, yL, yH // GS v 0 raster bit image
+                        ];
+                        const footer = [0x0A, 0x1B, 0x61, 0x00]; // Line feed + reset left align
+                        resolve(new Uint8Array([...header, ...bitmap, ...footer]));
+                    } catch (err) {
+                        console.warn('Gagal konversi logo ke ESC/POS:', err);
+                        resolve(new Uint8Array([]));
                     }
-                });
-                logPrinter(`Menghubungkan ke "${printers[role].name}"...`);
-                const char = await resolveBluetoothCharacteristic(device, role);
-                updatePrinterStatusUI();
-                if (char) {
-                    logPrinter(`SUKSES (${label}): Terhubung & siap cetak ke "${printers[role].name}"`);
-                    showToast(`Printer ${label} siap cetak!`);
-                } else {
-                    logPrinter(`PERINGATAN (${label}): Terhubung ke "${printers[role].name}", tapi jalur cetak tidak ditemukan.`);
-                    showToast(`Terhubung, tapi jalur cetak tidak ditemukan`);
-                }
-            } catch (err) {
-                logPrinter(`BATAL / GAGAL (${label}): ${err.message || 'Pencarian dibatalkan'}`);
-            }
+                };
+                img.onerror = () => resolve(new Uint8Array([]));
+                img.src = getLogoUrl();
+            });
         }
 
         async function sendDirectBluetooth(text, role = 'receipt') {
             if (!text) return false;
             const enc = new TextEncoder();
             const init = new Uint8Array([0x1B, 0x40]);
+            const logoBytes = await buildEscPosLogoBytes(receiptSettings.paperWidth === '54mm' ? 160 : 200);
             const body = enc.encode(text);
             const feed = new Uint8Array([0x1B, 0x64, 0x03]);
-            const payload = new Uint8Array(init.length + body.length + feed.length);
-            payload.set(init, 0);
-            payload.set(body, init.length);
-            payload.set(feed, init.length + body.length);
+            const payload = new Uint8Array(init.length + logoBytes.length + body.length + feed.length);
+            let offset = 0;
+            payload.set(init, offset); offset += init.length;
+            payload.set(logoBytes, offset); offset += logoBytes.length;
+            payload.set(body, offset); offset += body.length;
+            payload.set(feed, offset);
             return await sendRawBluetoothBytes(payload, role);
         }
 
@@ -3097,8 +3187,9 @@
                             <div class="space-y-0.5">
                                 <div class="flex items-center gap-2">
                                     <span class="font-extrabold text-xs text-stone-800">${t.id}</span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600">${t.orderType}${t.tableNumber ? ' · Meja ' + t.tableNumber : ''}</span>
-                                </div>
+                                <span class="font-extrabold text-base text-amber-800">${formatRp(t.total)}</span>
+                                <button onclick="reprintTransaction('${t.id}')" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs rounded-lg">Struk</button>
+                            </div>
                                 <p class="text-[11px] text-stone-500">${new Date(t.date).toLocaleString('id-ID')} · ${t.paymentMethod}</p>
                             </div>
                             <div class="flex items-center gap-3">
@@ -3213,12 +3304,12 @@
             list.innerHTML = menuItems.map(m => `
                 <div class="bg-stone-50 border border-stone-200 rounded-xl p-3 flex items-center justify-between gap-2">
                     <div class="min-w-0">
-                        <p class="font-bold text-xs text-stone-800 truncate">${m.emoji || '🍽️'} ${m.name}</p>
-                        <p class="text-[11px] text-stone-500">${m.category} · ${formatRp(m.price)} · Stok: ${m.stock}</p>
+                        <p class="font-bold text-sm text-stone-800 truncate">${m.name}</p>
+                        <p class="text-xs text-stone-500">${m.category} · ${formatRp(m.price)} · Stok: ${m.stock}${m.stockGroup ? ` · <span class="text-amber-700 font-semibold">Grup: ${m.stockGroup}</span>` : ''}</p>
                     </div>
                     <div class="flex gap-1.5 shrink-0">
-                        <button onclick="openMenuFormModal('${m.id}')" class="px-2.5 py-1 bg-white border border-stone-300 rounded-lg text-[10px] font-bold">Edit</button>
-                        <button onclick="deleteMenuItem('${m.id}')" class="px-2.5 py-1 bg-red-50 text-red-600 border border-red-200 rounded-lg text-[10px] font-bold">Hapus</button>
+                        <button onclick="openMenuFormModal('${m.id}')" class="px-2.5 py-1 bg-white border border-stone-300 rounded-lg text-xs font-bold">Edit</button>
+                        <button onclick="deleteMenuItem('${m.id}')" class="px-2.5 py-1 bg-red-50 text-red-600 border border-red-200 rounded-lg text-xs font-bold">Hapus</button>
                     </div>
                 </div>
             `).join('');
@@ -3226,6 +3317,11 @@
         function openMenuFormModal(id = null) {
             const catSel = document.getElementById('menu-category-input');
             if (catSel) catSel.innerHTML = categories.map(c => `<option value="${c}">${c}</option>`).join('');
+            const groupList = document.getElementById('stock-group-suggestions');
+            if (groupList) {
+                const existingGroups = [...new Set(menuItems.map(x => (x.stockGroup || '').trim()).filter(Boolean))];
+                groupList.innerHTML = existingGroups.map(g => `<option value="${g.replace(/"/g, '&quot;')}">`).join('');
+            }
             const varEd = document.getElementById('menu-variants-editor');
             if (varEd) varEd.innerHTML = '';
             if (id) {
@@ -3238,6 +3334,7 @@
                 document.getElementById('menu-emoji-input').value = m.emoji || '🍚';
                 document.getElementById('menu-price-input').value = m.price;
                 document.getElementById('menu-stock-input').value = m.stock;
+                document.getElementById('menu-stock-group-input').value = m.stockGroup || '';
                 if (Array.isArray(m.variants)) {
                     m.variants.forEach(v => addMenuVariantRow(v));
                 }
@@ -3248,6 +3345,7 @@
                 document.getElementById('menu-emoji-input').value = '🍚';
                 document.getElementById('menu-price-input').value = '';
                 document.getElementById('menu-stock-input').value = 25;
+                document.getElementById('menu-stock-group-input').value = '';
             }
             document.getElementById('menu-form-modal')?.classList.remove('hidden');
         }
@@ -3306,6 +3404,7 @@
             const emoji = document.getElementById('menu-emoji-input').value.trim() || '🍚';
             const price = Number(document.getElementById('menu-price-input').value) || 0;
             const stock = Number(document.getElementById('menu-stock-input').value) || 0;
+            const stockGroup = (document.getElementById('menu-stock-group-input')?.value || '').trim();
             if (!name || price <= 0) { showToast('Nama menu dan harga wajib diisi!'); return; }
             const variants = [...document.querySelectorAll('.var-edit-row')].map(r => {
                 const subVariants = [...r.querySelectorAll('.sub-var-edit-row')].map(sr => ({
@@ -3322,9 +3421,18 @@
             }).filter(v => v.name);
             if (id) {
                 const idx = menuItems.findIndex(x => x.id === id);
-                if (idx >= 0) menuItems[idx] = { ...menuItems[idx], name, category, emoji, price, stock, variants };
+                if (idx >= 0) menuItems[idx] = { ...menuItems[idx], name, category, emoji, price, stock, stockGroup, variants };
             } else {
-                menuItems.push({ id: 'm' + Date.now(), name, category, emoji, price, stock, variants });
+                menuItems.push({ id: 'm' + Date.now(), name, category, emoji, price, stock, stockGroup, variants });
+            }
+            // Jika menggunakan Grup Stok Bersama, samakan angka stok semua menu dalam grup tersebut
+            if (stockGroup) {
+                const gKey = stockGroup.toLowerCase();
+                menuItems.forEach(item => {
+                    if ((item.stockGroup || '').trim().toLowerCase() === gKey) {
+                        item.stock = stock;
+                    }
+                });
             }
             saveData();
             closeMenuFormModal();
