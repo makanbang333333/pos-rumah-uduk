@@ -2650,6 +2650,9 @@
             transactions.unshift(trx);
             lastTransaction = trx;
             saveData();
+            if (typeof window.cloudSaveTransaction === 'function') {
+                window.cloudSaveTransaction(trx);
+            }
             updateTableBadge();
             if (!document.getElementById('view-meja')?.classList.contains('hidden')) {
                 renderActiveTablesView();
@@ -3566,6 +3569,7 @@
         let fbDb = null;
         let fbUnsubscribe = null;
         let fbUsersUnsubscribe = null;
+        let fbTransactionsUnsubscribe = null;
         let isProcessingPendingPrints = false;
 
         async function checkPendingCustomerPrints() {
@@ -3620,6 +3624,7 @@
                 fbDb = firebase.firestore();
                 if (fbUnsubscribe) fbUnsubscribe();
                 if (fbUsersUnsubscribe) fbUsersUnsubscribe();
+                if (fbTransactionsUnsubscribe) fbTransactionsUnsubscribe();
                 fbUnsubscribe = fbDb.collection('activeTables').onSnapshot(snap => {
                     const cloudTables = [];
                     snap.forEach(doc => cloudTables.push({ id: doc.id, ...doc.data() }));
@@ -3644,6 +3649,19 @@
                 }, err => {
                     console.warn('Firestore users error:', err);
                 });
+                fbTransactionsUnsubscribe = fbDb.collection('transactions')
+                    .orderBy('date', 'desc')
+                    .limit(200)
+                    .onSnapshot(snap => {
+                        const cloudTrx = [];
+                        snap.forEach(doc => cloudTrx.push({ id: doc.id, ...doc.data() }));
+                        transactions = cloudTrx;
+                        try { localStorage.setItem('pos_ru_transactions', JSON.stringify(transactions)); } catch (e) {}
+                        if (!document.getElementById('view-riwayat')?.classList.contains('hidden')) renderHistoryView();
+                        if (!document.getElementById('view-dashboard')?.classList.contains('hidden')) renderDashboard();
+                    }, err => {
+                        console.warn('Firestore transactions error:', err);
+                    });
                 window.cloudSaveTable = (tbl) => {
                     if (fbDb && tbl && tbl.id) fbDb.collection('activeTables').doc(String(tbl.id)).set(tbl).catch(() => {});
                 };
@@ -3654,6 +3672,9 @@
                     if (fbDb && Array.isArray(userList)) {
                         fbDb.collection('appData').doc('users').set({ list: userList }).catch(() => {});
                     }
+                };
+                window.cloudSaveTransaction = (trx) => {
+                    if (fbDb && trx && trx.id) fbDb.collection('transactions').doc(String(trx.id)).set(trx).catch(() => {});
                 };
                 setCloudBadge(true, 'Cloud Aktif');
             } catch (e) {
@@ -3685,6 +3706,7 @@
         function disconnectFirebase() {
             if (fbUnsubscribe) fbUnsubscribe();
             if (fbUsersUnsubscribe) fbUsersUnsubscribe();
+            if (fbTransactionsUnsubscribe) fbTransactionsUnsubscribe();
             fbDb = null;
             localStorage.removeItem('pos_ru_firebase_config');
             setCloudBadge(false, 'Mode Lokal');
