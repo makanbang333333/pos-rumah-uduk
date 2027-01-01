@@ -2770,7 +2770,6 @@
             return `
                 <div style="font-family:'Courier New', monospace; font-size:${receiptSettings.fontSize}px; color:#000;">
                     <div style="text-align:${receiptSettings.headerAlign};">
-                        ${buildReceiptLogoHTML()}
                         ${target === 'bartender' ? '<div style="font-weight:bold;">BARTENDER</div>' : ''}
                         <div style="font-weight:bold;">Rumah Uduk</div>
                         <div>#7-${String(order.id || '').slice(-4)}</div>
@@ -3005,11 +3004,13 @@
             });
         }
 
-        async function sendDirectBluetooth(text, role = 'receipt') {
+        async function sendDirectBluetooth(text, role = 'receipt', includeLogo = true) {
             if (!text) return false;
             const enc = new TextEncoder();
             const init = new Uint8Array([0x1B, 0x40]);
-            const logoBytes = await buildEscPosLogoBytes(receiptSettings.paperWidth === '54mm' ? 160 : 200);
+            const logoBytes = includeLogo
+                ? await buildEscPosLogoBytes(receiptSettings.paperWidth === '54mm' ? 160 : 200)
+                : new Uint8Array([]);
             const body = enc.encode(text);
             const feed = new Uint8Array([0x1B, 0x64, 0x03]);
             const payload = new Uint8Array(init.length + logoBytes.length + body.length + feed.length);
@@ -3031,16 +3032,16 @@
 
             if (kitchenText) {
                 if (printers.kitchen && printers.kitchen.device && printers.kitchen.type === 'Bluetooth') {
-                    printedKitchen = await sendDirectBluetooth(kitchenText, 'kitchen');
+                    printedKitchen = await sendDirectBluetooth(kitchenText, 'kitchen', false);
                 } else if (printers.receipt && printers.receipt.device && printers.receipt.type === 'Bluetooth') {
-                    printedKitchen = await sendDirectBluetooth(kitchenText, 'receipt');
+                    printedKitchen = await sendDirectBluetooth(kitchenText, 'receipt', false);
                 }
             }
             if (barText) {
                 if (printers.bartender && printers.bartender.device && printers.bartender.type === 'Bluetooth') {
-                    printedBar = await sendDirectBluetooth(barText, 'bartender');
+                    printedBar = await sendDirectBluetooth(barText, 'bartender', false);
                 } else if (printers.receipt && printers.receipt.device && printers.receipt.type === 'Bluetooth') {
-                    printedBar = await sendDirectBluetooth(barText, 'receipt');
+                    printedBar = await sendDirectBluetooth(barText, 'receipt', false);
                 }
             }
 
@@ -3061,15 +3062,15 @@
 
             if (printers.receipt && printers.receipt.device && printers.receipt.type === 'Bluetooth') {
                 anyBt = true;
-                await sendDirectBluetooth(rText, 'receipt');
+                await sendDirectBluetooth(rText, 'receipt', true);
             }
             if (kText && (printers.kitchen?.device || printers.receipt?.device)) {
                 anyBt = true;
-                await sendDirectBluetooth(kText, printers.kitchen?.device ? 'kitchen' : 'receipt');
+                await sendDirectBluetooth(kText, printers.kitchen?.device ? 'kitchen' : 'receipt', false);
             }
             if (bText && (printers.bartender?.device || printers.receipt?.device)) {
                 anyBt = true;
-                await sendDirectBluetooth(bText, printers.bartender?.device ? 'bartender' : 'receipt');
+                await sendDirectBluetooth(bText, printers.bartender?.device ? 'bartender' : 'receipt', false);
             }
             if (!anyBt) {
                 const parts = [buildReceiptHTML(trx), buildTicketHTML(trx, 'kitchen'), buildTicketHTML(trx, 'bartender')].filter(Boolean);
@@ -3080,7 +3081,7 @@
         function printDirectBluetoothReceipt() {
             if (!lastTransaction) return;
             if (printers.receipt?.device && printers.receipt.type === 'Bluetooth') {
-                sendDirectBluetooth(buildPlainReceiptText(lastTransaction), 'receipt');
+                sendDirectBluetooth(buildPlainReceiptText(lastTransaction), 'receipt', true);
             } else {
                 triggerPrint(buildReceiptHTML(lastTransaction), 'Struk Transaksi');
             }
@@ -3091,7 +3092,7 @@
             const txt = buildPlainTicketText(order, target);
             if (!txt) { showToast(`Tidak ada item ${target}`); return; }
             const role = (printers[target]?.device && printers[target].type === 'Bluetooth') ? target : (printers.receipt?.device ? 'receipt' : null);
-            if (role) sendDirectBluetooth(txt, role);
+            if (role) sendDirectBluetooth(txt, role, false);
             else triggerPrint(buildTicketHTML(order, target), `Tiket ${target}`);
         }
 
