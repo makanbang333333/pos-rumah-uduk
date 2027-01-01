@@ -2876,6 +2876,71 @@
             '0000ffe0-0000-1000-8000-00805f9b34fb',
             '00001101-0000-1000-8000-00805f9b34fb'
         ];
+
+        async function resolveBluetoothCharacteristic(device, role = 'receipt') {
+            const label = ROLE_LABELS[role] || role;
+            const server = device.gatt.connected ? device.gatt : await device.gatt.connect();
+            const services = await server.getPrimaryServices();
+            for (const service of services) {
+                try {
+                    const chars = await service.getCharacteristics();
+                    const writable = chars.find(c => c.properties.writeWithoutResponse || c.properties.write);
+                    if (writable) {
+                        printers[role].characteristic = writable;
+                        logPrinter(`SUKSES: Characteristic ditemukan pada printer ${label} (${service.uuid.slice(0, 8)}...)`);
+                        return writable;
+                    }
+                } catch (e) {
+                    // Lewati service yang tidak mengizinkan pembacaan characteristic
+                }
+            }
+            return null;
+        }
+
+        async function checkBluetoothPrinter(role = 'receipt') {
+            const label = ROLE_LABELS[role] || role;
+            if (!('bluetooth' in navigator)) {
+                showToast('Browser tidak mendukung Web Bluetooth. Gunakan Chrome Android.');
+                logPrinter('ERROR: Web Bluetooth tidak didukung di browser ini.');
+                return;
+            }
+            try {
+                logPrinter(`Mencari perangkat Bluetooth untuk printer ${label}...`);
+                const device = await navigator.bluetooth.requestDevice({
+                    acceptAllDevices: true,
+                    optionalServices: BT_PRINTER_SERVICES
+                });
+                printers[role] = {
+                    type: 'Bluetooth',
+                    name: device.name || `Printer ${label}`,
+                    device,
+                    characteristic: null,
+                    manualDisconnect: false
+                };
+                device.addEventListener('gattserverdisconnected', () => {
+                    updatePrinterStatusUI();
+                    if (!printers[role].manualDisconnect) {
+                        logPrinter(`PERINGATAN: Printer ${label} terputus. Akan coba konek ulang saat cetak.`);
+                    }
+                });
+                const char = await resolveBluetoothCharacteristic(device, role);
+                updatePrinterStatusUI();
+                if (char) {
+                    showToast(`Printer ${label} (${printers[role].name}) terhubung!`);
+                    logPrinter(`SUKSES: Printer ${label} siap digunakan.`);
+                } else {
+                    showToast(`Printer terhubung, tapi channel cetak tidak ditemukan.`);
+                    logPrinter(`ERROR: Tidak ada write characteristic di ${printers[role].name}.`);
+                }
+            } catch (err) {
+                if (err && err.name === 'NotFoundError') {
+                    logPrinter(`INFO: Pemilihan printer ${label} dibatalkan.`);
+                } else {
+                    showToast(`Gagal menghubungkan ${label}: ` + (err.message || err));
+                    logPrinter(`ERROR ${label}: ` + (err.message || err));
+                }
+            }
+        }
         async function buildEscPosLogoBytes(maxWidth = 192) {
             return new Promise((resolve) => {
                 const img = new Image();
